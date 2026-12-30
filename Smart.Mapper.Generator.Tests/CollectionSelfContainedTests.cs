@@ -52,4 +52,8 @@ public class CollectionSelfContainedTests
     [Fact]
     public void ReadOnlyMemorySourceIsSupported() =>
         AssertGeneratedCompiles("global::System.ReadOnlyMemory<E1>", "global::System.Collections.Generic.List<E2>");
+
+    [Fact]
+    public void NullableSourceOfImmutableArrayTargetGeneratesSelfContainedCode() =>
+        AssertGeneratedCompiles("E1[]?", "global::System.Collections.Immutable.ImmutableArray<E2>");
 }

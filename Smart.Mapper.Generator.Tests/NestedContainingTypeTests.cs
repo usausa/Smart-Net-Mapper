@@ -109,8 +109,31 @@ public class NestedContainingTypeTests
 
         AssertCompiles(source);
         var names = GeneratorTestHelper.Run(source).GeneratedSources.Keys.Select(static k => System.IO.Path.GetFileName(k)).ToList();
-        Assert.Contains("Test_First_Inner.g.cs", names);
-        Assert.Contains("Test_Second_Inner.g.cs", names);
+        Assert.Contains("Test_First+Inner.g.cs", names);
+        Assert.Contains("Test_Second+Inner.g.cs", names);
+    }
+
+    // A class of a namespace and a nested one, whose names differ only in what separates them and in case
+    [Fact]
+    public void NamespaceAndContainingTypeDoNotCollide()
+    {
+        const string source =
+            """
+            using Smart.Mapper;
+            namespace Test
+            {
+                public class Src { public int Value { get; set; } }
+                public class Dst { public int Value { get; set; } }
+                public static partial class Inner { public static partial class Mappers { [Mapper] public static partial Dst Map(Src src); } }
+            }
+            namespace Test.inner
+            {
+                public static partial class Mappers { [Mapper] public static partial Dst Map(Src src); }
+            }
+            """;
+
+        AssertCompiles(source);
+        Assert.Equal(2, GeneratorTestHelper.Run(source).GeneratedSources.Count);
     }
 
     [Theory]

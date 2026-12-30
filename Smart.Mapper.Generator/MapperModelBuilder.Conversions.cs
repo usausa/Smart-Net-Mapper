@@ -1693,8 +1693,8 @@ internal static partial class MapperModelBuilder
 
         if (sourceIsEnum && targetIsEnum)
         {
-            var sourceMembers = GetEnumMembersDedupedByValue(sourceUnderlying);
             var destMembers = GetEnumMembers(targetUnderlying);
+            var sourceMembers = GetEnumMembersDedupedByValue(sourceUnderlying, new HashSet<string>(destMembers.Select(static f => f.Name), StringComparer.Ordinal));
             return mapping with
             {
                 EnumMappingKind = EnumMappingKind.EnumToEnum,
@@ -1747,13 +1747,13 @@ internal static partial class MapperModelBuilder
     internal static List<IFieldSymbol> GetEnumMembers(ITypeSymbol enumType) =>
         enumType.GetMembers().OfType<IFieldSymbol>().Where(static f => f.IsConst).ToList();
 
-    // Returns enum members in declaration order, keeping only the first per constant value.
-    // Switch arms are emitted per member, and alias members (same value) would otherwise produce
-    // duplicate case constants (CS8510).
-    internal static List<IFieldSymbol> GetEnumMembersDedupedByValue(ITypeSymbol enumType)
+    // Returns enum members in declaration order, keeping one per constant value: the first of those with a
+    // preferred name (one the target of a mapping by name has), or else the first. Switch arms are emitted per
+    // member, and alias members (same value) would otherwise produce duplicate case constants (CS8510).
+    internal static List<IFieldSymbol> GetEnumMembersDedupedByValue(ITypeSymbol enumType, HashSet<string>? preferredNames = null)
     {
         var members = new List<IFieldSymbol>();
-        var seenValues = new HashSet<object>();
+        var indexes = new Dictionary<object, int>();
         foreach (var field in enumType.GetMembers().OfType<IFieldSymbol>())
         {
             if (!field.IsConst || (field.ConstantValue is null))
@@ -1761,9 +1761,14 @@ internal static partial class MapperModelBuilder
                 continue;
             }
 
-            if (seenValues.Add(field.ConstantValue))
+            if (!indexes.TryGetValue(field.ConstantValue, out var index))
             {
+                indexes.Add(field.ConstantValue, members.Count);
                 members.Add(field);
+            }
+            else if ((preferredNames is not null) && !preferredNames.Contains(members[index].Name) && preferredNames.Contains(field.Name))
+            {
+                members[index] = field;
             }
         }
 
@@ -2048,7 +2053,7 @@ internal static partial class MapperModelBuilder
             if (requiresConversion && !isEnumMapping && (GetConverterType() is { } valueConverterType))
             {
                 var specializedMethodName = $"{mapConverterMethodName}To{TypeNameHelper.GetSimpleTypeName(effectiveTarget)}";
-                if (FindSpecializedMethod(valueConverterType, specializedMethodName, effectiveSource, effectiveTarget) is not null)
+                if (FindSpecializedMethod(valueConverterType, specializedMethodName, effectiveSource, effectiveTarget, within, compilation) is not null)
                 {
                     specializedConverterMethod = specializedMethodName;
                     parseMethod = ParseMethodKind.None;
@@ -2138,6 +2143,15 @@ internal static partial class MapperModelBuilder
                 requiresExplicitNumericCast = true;
             }
 
+            // An enum and a number that is not an integer or is a native one are cast as well, unless a converter class
+            // is given, whose generic method takes them
+            if (!hasMapConverter && requiresConversion && !isEnumMapping && !hasConverter && !hasSpecializedConverter &&
+                (GetSourceType(mapping, effectiveSource) is { } castSource) && (GetTargetType(mapping, effectiveTarget) is { } castTarget) &&
+                IsEnumNumericCast(castSource, castTarget))
+            {
+                requiresExplicitNumericCast = true;
+            }
+
             if ((specializedConverterMethod == mapping.SpecializedConverterMethod) &&
                 (parseMethod == mapping.ParseMethod) &&
                 (userDefinedConversion == mapping.UserDefinedConversion) &&
@@ -2163,6 +2177,20 @@ internal static partial class MapperModelBuilder
         return analyzed is null ? mappings : new EquatableArray<PropertyMappingModel>(analyzed);
     }
 
+    // Whether C# casts between the types as an enum and a number the enum mappings do not take (DetectEnumMappingKind)
+    private static bool IsEnumNumericCast(ITypeSymbol source, ITypeSymbol target) =>
+        ((source.TypeKind == TypeKind.Enum) && IsEnumCastNumber(target)) ||
+        ((target.TypeKind == TypeKind.Enum) && IsEnumCastNumber(source));
+
+    private static bool IsEnumCastNumber(ITypeSymbol type) =>
+        type.SpecialType is
+            SpecialType.System_Single or
+            SpecialType.System_Double or
+            SpecialType.System_Decimal or
+            SpecialType.System_Char or
+            SpecialType.System_IntPtr or
+            SpecialType.System_UIntPtr;
+
     // The converter class of a mapper: the type a [ValueConverter] / [CollectionConverter] names with
     // typeof, on the mapper method or else on its containing type (the order ParseConverterAttributes
     // follows), and the default class of the library without one. The typeof argument is taken as is, so
@@ -2178,16 +2206,22 @@ internal static partial class MapperModelBuilder
             .Select(static a => a.ConstructorArguments[0].Value as INamedTypeSymbol)
             .FirstOrDefault(static t => t is not null);
 
+    // Whether the generated code can call the method of a converter class: static, accessible from the mapper class
+    // (CS0122) and not obsolete as an error (CS0619).
+    private static bool IsCallableConverterMethod(IMethodSymbol method, INamedTypeSymbol within, Compilation compilation) =>
+        method.IsStatic && (method.GetObsoleteKind() != ObsoleteKind.Error) && compilation.IsSymbolAccessibleWithin(method, within);
+
     internal static IMethodSymbol? FindSpecializedMethod(
         ITypeSymbol converterType,
         string methodName,
         string sourceType,
-        string targetType)
+        string targetType,
+        INamedTypeSymbol within,
+        Compilation compilation)
     {
-        // One obsolete as an error is not used, as the generated code could not call it (CS0619)
         var methods = converterType.GetMembers(methodName)
             .OfType<IMethodSymbol>()
-            .Where(static m => m.IsStatic && (m.Parameters.Length == 1) && (m.GetObsoleteKind() != ObsoleteKind.Error))
+            .Where(m => (m.Parameters.Length == 1) && IsCallableConverterMethod(m, within, compilation))
             .ToList();
 
         // A method whose parameter cannot take the property value (ref, ref readonly, out) is still
@@ -2215,12 +2249,14 @@ internal static partial class MapperModelBuilder
     // Methods of a [ValueConverter] class the generated code calls with the property value, which a ref,
     // ref readonly or out parameter cannot take: the specialized method a conversion found (with a
     // culture, its overload taking the culture and the format), and the generic one a user converter falls
-    // back to. One that is missing, or that cannot take the arguments, is reported as a converter
-    // signature mismatch instead of leaving the call to fail in the generated code.
+    // back to. One that is missing, that the mapper class cannot call, or that cannot take the arguments,
+    // is reported as a converter signature mismatch instead of leaving the call to fail in the generated code.
     internal static DiagnosticInfo? ValidateValueConverterMethods(IMethodSymbol mapperMethod, Compilation compilation, ref MapperMethodModel model, MethodDeclarationSyntax syntax)
     {
         // The converter class is looked up once a mapping calls a method of it, which most mappers do not
+        var within = mapperMethod.ContainingType;
         ITypeSymbol? converterType = null;
+        var isNameable = false;
         var cultureInfoType = compilation.GetTypeByMetadataName("System.Globalization.CultureInfo");
         var stringType = compilation.GetSpecialType(SpecialType.System_String);
         PropertyMappingModel[]? resolved = null;
@@ -2236,20 +2272,30 @@ internal static partial class MapperModelBuilder
                 continue;
             }
 
-            converterType ??= FindConverterType(mapperMethod, Names.ValueConverterAttribute, Names.DefaultValueConverter);
             if (converterType is null)
             {
-                return null;
+                converterType = FindConverterType(mapperMethod, Names.ValueConverterAttribute, Names.DefaultValueConverter);
+                if (converterType is null)
+                {
+                    return null;
+                }
+
+                isNameable = converterType.CanBeNamedWithin(within, compilation);
             }
 
             var effectiveSource = mapping.SourceUnderlyingType is { Length: > 0 } s ? s : mapping.SourceType;
             var effectiveTarget = mapping.TargetUnderlyingType is { Length: > 0 } t ? t : mapping.TargetType;
 
             string? unusableMethod = null;
-            if (mapping.HasSpecializedConverter() && mapping.HasCulture() && (cultureInfoType is not null))
+            if (!isNameable)
+            {
+                // A file-local class is not in reach of the generated file (CS0400)
+                unusableMethod = mapping.HasSpecializedConverter() ? mapping.SpecializedConverterMethod : model.MapConverterMethodName;
+            }
+            else if (mapping.HasSpecializedConverter() && mapping.HasCulture() && (cultureInfoType is not null))
             {
                 var cultureArgument = IsCultureArgumentVariable(model, mapping) ? ArgumentKind.ReadOnlyVariable : ArgumentKind.Value;
-                var overload = FindCultureOverload(converterType, mapping.SpecializedConverterMethod!, effectiveSource, effectiveTarget, compilation, cultureInfoType, stringType, cultureArgument);
+                var overload = FindCultureOverload(converterType, mapping.SpecializedConverterMethod!, effectiveSource, effectiveTarget, within, compilation, cultureInfoType, stringType, cultureArgument);
                 if (overload is null)
                 {
                     unusableMethod = mapping.SpecializedConverterMethod;
@@ -2263,7 +2309,7 @@ internal static partial class MapperModelBuilder
             }
             else if (mapping.HasSpecializedConverter())
             {
-                var method = FindSpecializedMethod(converterType, mapping.SpecializedConverterMethod!, effectiveSource, effectiveTarget);
+                var method = FindSpecializedMethod(converterType, mapping.SpecializedConverterMethod!, effectiveSource, effectiveTarget, within, compilation);
                 if ((method is not null) && !CanTakeArgument(method.Parameters[0].RefKind, ArgumentKind.Value))
                 {
                     unusableMethod = method.Name;
@@ -2273,7 +2319,7 @@ internal static partial class MapperModelBuilder
             {
                 var candidates = converterType.GetMembers(model.MapConverterMethodName)
                     .OfType<IMethodSymbol>()
-                    .Where(static m => m.IsStatic && (m.Arity == 2) && TakesArgumentCount(m, 1) && (m.GetObsoleteKind() != ObsoleteKind.Error))
+                    .Where(m => (m.Arity == 2) && TakesArgumentCount(m, 1) && IsCallableConverterMethod(m, within, compilation))
                     .ToList();
                 if (!candidates.Any(static m => CanTakeArgument(m.Parameters[0].RefKind, ArgumentKind.Value)))
                 {
@@ -2309,6 +2355,7 @@ internal static partial class MapperModelBuilder
         string methodName,
         string sourceType,
         string targetType,
+        INamedTypeSymbol within,
         Compilation compilation,
         ITypeSymbol cultureInfoType,
         ITypeSymbol stringType,
@@ -2317,7 +2364,7 @@ internal static partial class MapperModelBuilder
         IMethodSymbol? overload = null;
         var methods = converterType.GetMembers(methodName)
             .OfType<IMethodSymbol>()
-            .Where(static m => m.IsStatic && TakesArgumentCount(m, 3) && (m.GetObsoleteKind() != ObsoleteKind.Error));
+            .Where(m => TakesArgumentCount(m, 3) && IsCallableConverterMethod(m, within, compilation));
         foreach (var method in methods)
         {
             var culture = GetCultureArgumentKind(compilation, cultureInfoType, method.Parameters[1].Type, cultureArgument);

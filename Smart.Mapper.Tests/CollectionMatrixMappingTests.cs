@@ -283,6 +283,17 @@ public class CollectionMatrixMappingTests
         Assert.Null(dst.Items);
     }
 
+    // The default of ImmutableArray<T> throws when it is read
+    [Fact]
+    public void MapNullEnumerableToImmutableArraySetsEmpty()
+    {
+        var src = new MatrixEnumerableSource { Items = null };
+        var dst = new MatrixToImmutableArrayDst();
+        TestMappers.MapEnumerableToImmutableArray(src, dst);
+        Assert.False(dst.Items.IsDefault);
+        Assert.Empty(dst.Items);
+    }
+
     // ── Custom CollectionConverter + array destination (helper path) ─────────
 
     [Theory]

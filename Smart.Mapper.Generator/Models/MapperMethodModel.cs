@@ -6,12 +6,13 @@ using SourceGenerateHelper;
 
 // Represents a mapper method model.
 internal sealed record MapperMethodModel(
-    // The names of the namespace, the class and the method as declared, which name the generated file and
-    // the diagnostics; the generated code writes them escaped (IdentifierHelper). ClassName is the chain of
-    // the containing types (Outer.Inner), and TypeDeclarations declares each of them, outermost first, as
-    // the generated code repeats it (class Outer<T>, record Inner)
+    // The names of the namespace, the class and the method as declared, which name the diagnostics; the
+    // generated code writes them escaped (IdentifierHelper). ClassName is the chain of the containing types
+    // (Outer.Inner), HintName names the generated file, and TypeDeclarations declares each of the containing
+    // types, outermost first, as the generated code repeats it (class Outer<T>, record Inner)
     string Namespace = default!,
     string ClassName = default!,
+    string HintName = default!,
     EquatableArray<string> TypeDeclarations = default,
     // The modifiers of the defining declaration the implementation repeats besides static (IsInstance) and partial: its
     // accessibility (public, protected internal; CS8799), none for a declaration without one (a void mapper, implicitly
@@ -22,6 +23,8 @@ internal sealed record MapperMethodModel(
     // the implementing declaration repeats (CS0759 without the type parameters, CS0761 with other constraints)
     string TypeParameterList = "",
     string ConstraintClauses = "",
+    // The defining declaration has a [MethodImpl], which the implementation cannot repeat (CS0579)
+    bool HasMethodImpl = default,
     string SourceTypeName = default!,
     // The parameter names as the generated code writes them, a keyword with its @
     string SourceParameterName = default!,

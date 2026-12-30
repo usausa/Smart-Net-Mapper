@@ -28,6 +28,9 @@ internal static class Names
     public const string ValueConverterAttribute = Namespace + "ValueConverterAttribute";
     public const string CollectionConverterAttribute = Namespace + "CollectionConverterAttribute";
 
+    // Attributes of the framework the generator looks for on a mapper method
+    public const string MethodImplAttribute = "System.Runtime.CompilerServices.MethodImplAttribute";
+
     // Generic variants. MapProperty is matched on its OriginalDefinition, which renders the type
     // parameter; MapConstant is matched by prefix because its argument type varies.
     public const string MapPropertyAttributeGeneric = MapPropertyAttribute + "<T>";

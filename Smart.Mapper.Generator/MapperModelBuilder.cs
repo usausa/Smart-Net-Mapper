@@ -224,11 +224,13 @@ internal static partial class MapperModelBuilder
         var model = new MapperMethodModel(
             Namespace: ns,
             ClassName: GetClassName(typeChain),
+            HintName: HintNameBuilder.BuildFromType(containingType),
             TypeDeclarations: GetTypeDeclarations(typeChain),
             DeclarationModifiers: GetDeclarationModifiers(symbol, syntax),
             MethodName: symbol.Name,
             TypeParameterList: GetTypeParameterList(symbol),
-            ConstraintClauses: symbol.TypeParameters.GetConstraintClauses(),
+            ConstraintClauses: GetConstraintClauses(symbol),
+            HasMethodImpl: symbol.HasAttribute(Names.MethodImplAttribute),
             SourceTypeName: sourceParam.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             SourceParameterName: IdentifierHelper.Escape(sourceParam.Name),
             SourceParameterModifiers: GetParameterModifiers(syntax, 0),
@@ -534,16 +536,24 @@ internal static partial class MapperModelBuilder
         return new MapperMethodModel(
             Namespace: GetNamespaceName(symbol.ContainingType),
             ClassName: GetClassName(typeChain),
+            HintName: HintNameBuilder.BuildFromType(symbol.ContainingType),
             TypeDeclarations: GetTypeDeclarations(typeChain),
             DeclarationModifiers: GetDeclarationModifiers(symbol, syntax),
             MethodName: symbol.Name,
             TypeParameterList: GetTypeParameterList(symbol),
-            ConstraintClauses: symbol.TypeParameters.GetConstraintClauses(),
+            ConstraintClauses: GetConstraintClauses(symbol),
             IsInstance: !symbol.IsStatic,
             IsPlaceholder: true,
             PlaceholderReturnType: returnType,
             PlaceholderParameters: String.Join(", ", parameters));
     }
+
+    // The constraints of the type parameters the implementation repeats. An override takes those of the method it
+    // overrides and can only write what T? means there (CS0460): class, struct, or default for neither.
+    private static string GetConstraintClauses(IMethodSymbol symbol) =>
+        symbol.IsOverride
+            ? String.Concat(symbol.TypeParameters.Select(static x => " where " + IdentifierHelper.Escape(x.Name) + " : " + (x.IsReferenceType ? "class" : x.IsValueType ? "struct" : "default")))
+            : symbol.TypeParameters.GetConstraintClauses();
 
     // The modifiers of the defining declaration the implementation has to repeat: its accessibility modifiers (CS8799),
     // none for a declaration without one, which is implicitly private and one writing private would not match, new,

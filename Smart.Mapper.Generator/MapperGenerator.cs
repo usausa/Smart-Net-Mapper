@@ -40,10 +40,10 @@ public sealed class MapperGenerator : IIncrementalGenerator
         {
             var collisions = FindHintNameCollisions(methods);
             return methods.SelectValue()
-                .Where(x => !collisions.ContainsKey(GetHintName(x.Namespace, x.ClassName)))
+                .Where(x => !collisions.ContainsKey(x.HintName))
                 .Select(static x => x with { Warnings = default, AttributeLocations = default })
-                .GroupBy(static x => new { x.Namespace, x.ClassName })
-                .Select(static g => new ClassMethodsModel(g.Key.Namespace, g.Key.ClassName, new EquatableArray<MapperMethodModel>(g)))
+                .GroupBy(static x => x.HintName)
+                .Select(static g => new ClassMethodsModel(g.Key, new EquatableArray<MapperMethodModel>(g)))
                 .ToImmutableArray();
         });
         context.RegisterSourceOutput(
@@ -70,14 +70,11 @@ public sealed class MapperGenerator : IIncrementalGenerator
             .Concat(FindHintNameCollisions(methods).Values.Select(static x => new DiagnosticInfo(Diagnostics.HintNameCollision, null, GetTypeName(x.Item), GetTypeName(x.Other))))
             .Distinct();
 
-    private static string GetHintName(string ns, string className) =>
-        HintNameBuilder.Build(ns, className);
-
     private static string GetTypeName(MapperMethodModel method) =>
         String.IsNullOrEmpty(method.Namespace) ? method.ClassName : $"{method.Namespace}.{method.ClassName}";
 
     private static IReadOnlyDictionary<string, (MapperMethodModel Item, MapperMethodModel Other)> FindHintNameCollisions(ImmutableArray<Result<MapperMethodModel>> methods) =>
-        HintNameBuilder.FindCollisions(methods.SelectValue(), static x => GetHintName(x.Namespace, x.ClassName));
+        HintNameBuilder.FindCollisions(methods.SelectValue(), static x => x.HintName);
 
     private static void Execute(SourceProductionContext context, ClassMethodsModel group)
     {
@@ -86,6 +83,6 @@ public sealed class MapperGenerator : IIncrementalGenerator
         using var builder = new SourceBuilder();
         MapperSourceBuilder.BuildSource(builder, group.Methods);
 
-        context.AddSource(GetHintName(group.Namespace, group.ClassName), builder);
+        context.AddSource(group.HintName, builder);
     }
 }

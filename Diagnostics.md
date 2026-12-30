@@ -58,7 +58,7 @@ A `[BeforeMap]` / `[AfterMap]` callback takes the source and the destination as 
 
 An element mapper given to a collection converter is passed as a delegate, so its parameters have to match those of the delegate (by value for `Func` / `Action`), and an instance method of a `ref struct`, which the delegate would box, does not match (SMP0213); the loop, without a collection converter, calls it. The methods of a `[ValueConverter]` class (including the overload taking the culture and the format, called when a culture applies: a culture name, `DefaultCulture = MapperCulture.Current`, a `CultureInfo` parameter, or a format) and of a `[CollectionConverter]` class take values, and are reported the same way with SMP0110.
 
-A converter class that lacks a method the generated code calls is reported with SMP0110 as well, instead of a compile error in the generated code:
+A converter class that lacks a method the generated code calls, or has one only that the mapper class cannot access, is reported with SMP0110 as well, instead of a compile error in the generated code:
 
 - With a culture (a culture name, the current culture, a `CultureInfo` parameter, or the invariant culture for a format), the overload `(SourceType, culture, format)` of each specialized method used, whose culture parameter takes a `CultureInfo` (such as `IFormatProvider`) and whose format parameter takes a `string`
 - The generic `Convert<TSource, TDestination>` (named by `Method` of `[ValueConverter]`) that a user converter falls back to

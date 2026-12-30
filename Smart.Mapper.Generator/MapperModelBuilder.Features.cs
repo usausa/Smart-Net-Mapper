@@ -715,7 +715,7 @@ internal static partial class MapperModelBuilder
                 // in the generated code
                 var converterType = FindConverterType(mapperMethod, Names.CollectionConverterAttribute, Names.DefaultCollectionConverter);
                 var converterMethodName = mapCollection.HasCustomConverter() ? mapCollection.Converter! : targetCollectionMethod;
-                var converterMethods = FindCollectionConverterMethods(converterType, converterMethodName, sourceProp.Type, targetMemberType, sourceElementType, targetElementType, compilation);
+                var converterMethods = FindCollectionConverterMethods(converterType, converterMethodName, sourceProp.Type, targetMemberType, sourceElementType, targetElementType, containingType, compilation);
                 if (converterMethods.Count == 0)
                 {
                     return new DiagnosticInfo(
@@ -1311,8 +1311,8 @@ internal static partial class MapperModelBuilder
     };
 
     // The methods of a collection converter the helper path can call as Method<TSourceElement,
-    // TTargetElement>(source, mapper), constructed with the element types: static, taking both arguments as
-    // values, the first one the source collection, meeting the constraints of their type parameters, and
+    // TTargetElement>(source, mapper), constructed with the element types: of a class the generated code can name,
+    // static, accessible from the mapper class, taking both arguments as values, the first one the source collection, meeting the constraints of their type parameters, and
     // returning something the target property takes.
     private static List<IMethodSymbol> FindCollectionConverterMethods(
         ITypeSymbol? converterType,
@@ -1321,9 +1321,10 @@ internal static partial class MapperModelBuilder
         ITypeSymbol targetCollectionType,
         ITypeSymbol sourceElementType,
         ITypeSymbol targetElementType,
+        INamedTypeSymbol within,
         Compilation compilation)
     {
-        if (converterType is null)
+        if ((converterType is null) || !converterType.CanBeNamedWithin(within, compilation))
         {
             return [];
         }
@@ -1331,8 +1332,7 @@ internal static partial class MapperModelBuilder
         var typeArguments = new[] { sourceElementType, targetElementType };
         return converterType.GetMembers(methodName)
             .OfType<IMethodSymbol>()
-            .Where(m => m.IsStatic &&
-                        (m.GetObsoleteKind() != ObsoleteKind.Error) &&
+            .Where(m => IsCallableConverterMethod(m, within, compilation) &&
                         (m.Arity == 2) &&
                         TakesArgumentCount(m, 2) &&
                         m.Parameters.Take(2).All(static p => CanTakeArgument(p.RefKind, ArgumentKind.Value)) &&

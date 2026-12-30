@@ -850,7 +850,7 @@ Generated code (for a `List<SourceChild>` source and a `List<DestinationChild>` 
 
 The loop is generated inline, shaped by the source and target collection types. The source is a type implementing `IEnumerable<T>`, `Memory<T>` or `ReadOnlyMemory<T>` (SMP0210 otherwise), and the target a type implementing `IEnumerable<T>` (SMP0211 otherwise). A source or a target that is not found is reported (SMP0206, SMP0207), and so is a target without a setter or an `init` accessor the mapper can call, or an `init`-only one in a void mapper (SMP0209; `InPlace` refills the instance it holds instead).
 
-A null source collection sets the target to `default`. A source collection declared nullable, with nullable annotations disabled, or with `[MaybeNull]`, is checked for null the same way.
+A null source collection sets the target to `default`, or an `ImmutableArray<T>` one to an empty array, whose `default` throws when it is read. A source collection declared nullable, with nullable annotations disabled, or with `[MaybeNull]`, is checked for null the same way.
 
 For a member the constructor of a return-type mapper assigns, or a parameter the target names when no member has its name, the collection of the parameter's type is made before construction and passed as the argument. For an `init`-only member, or a `required` one the constructor called does not set, it is made before construction and set in the object initializer ([`init`-only and `required` members](#init-only-and-required-members)). A `[MapCollection]` target is assigned by the loop, so a `[MapCondition]` of it is reported (SMP0109).
 
@@ -1274,7 +1274,7 @@ The conversions do not call a member obsolete as an error; another conversion ta
 
 ### Enum conversions
 
-An enum going to another enum matches the members by name, always exactly (`NameComparison` does not apply). A value no member of the target has the name of, such as a combination of flags, gives `default`, or `null` to a nullable enum target. A string goes to an enum the same way, a string no member has the name of going through `Enum.Parse`, which throws for one it cannot parse, or to a nullable enum target through `Enum.TryParse`, which gives `null` for it (a number in the string still gives its value). An enum goes to a string as the member name (`ToString()` for a value no member has), and to and from a number by a cast. Strict mode reports the members of the source enum no member of the target enum has the name of (SMP0503).
+An enum going to another enum matches the members by name, always exactly (`NameComparison` does not apply). A value no member of the target has the name of, such as a combination of flags, gives `default`, or `null` to a nullable enum target. Of source members with the same value, the one the target has the name of is taken. A string goes to an enum the same way, a string no member has the name of going through `Enum.Parse`, which throws for one it cannot parse, or to a nullable enum target through `Enum.TryParse`, which gives `null` for it (a number in the string still gives its value). An enum goes to a string as the member name (`ToString()` for a value no member has), and to and from a number by a cast. Strict mode reports the members of the source enum no member of the target enum has the name of (SMP0503).
 
 An enum member marked `[Obsolete]` is written as a cast of its value in these switches ([Obsolete members](#obsolete-members)).
 
@@ -1353,7 +1353,7 @@ public static partial void Map(Source source, Destination destination);
 - The format parameter of that overload gets `null` when no format applies, so declare it `string?`, as in `ConvertToString(decimal source, IFormatProvider culture, string? format)`: one declared `string` gets a nullable warning (CS8625) in the generated code.
 - The generic fallback `{Method}<TSource, TDestination>(TSource source)` takes the value only: it never receives a culture or a format, even when they apply to the conversion.
 - The methods of a converter class take values, and do not receive the custom parameters.
-- A method of the converter class obsolete as an error is not called: another conversion takes over when there is one (the generic method for a specialized one), and otherwise it is reported as not matching (SMP0110). One obsolete as a warning is called.
+- A method of the converter class that the mapper class cannot access (a `private` one), or that is obsolete as an error, is not called: another conversion takes over when there is one (the generic method for a specialized one), and otherwise it is reported as not matching (SMP0110). One obsolete as a warning is called.
 - `[ValueConverter]` on the class is reported at that attribute for a value it gives.
 
 ### Converter priority

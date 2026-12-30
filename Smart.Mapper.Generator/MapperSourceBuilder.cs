@@ -224,9 +224,10 @@ internal static class MapperSourceBuilder
     {
         // Mappers that emit collection loops have large bodies; forcing them into callers bloats
         // code for no gain, so AggressiveInlining is applied only to loop-free mappers.
-        // (The helper path is a single converter call and stays inlinable.)
+        // (The helper path is a single converter call and stays inlinable.) A [MethodImpl] of the declaration
+        // is taken instead.
         var emitsLoop = method.MapCollectionMappings.Any(mc => mc.InPlace || !mc.UseHelperPath);
-        if (!emitsLoop)
+        if (!emitsLoop && !method.HasMethodImpl)
         {
             builder.Indent()
                    .Append("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]")
@@ -1186,22 +1187,16 @@ internal static class MapperSourceBuilder
 
         if (mapCollection.IsSourceNullable)
         {
-            if (mapCollection.SourceShape == CollectionSourceShape.ImmutableArray)
-            {
-                builder.Indent().Append("if (").Append(sourceAccess).Append(".IsDefaultOrEmpty)").NewLine();
-                builder.BeginScope();
-                builder.Indent().Append(destProp).Append(" = default!;").NewLine();
-                builder.EndScope();
-                builder.Indent().Append("else").NewLine();
-            }
-            else
-            {
-                builder.Indent().Append("if (").Append(sourceAccess).Append(" is null)").NewLine();
-                builder.BeginScope();
-                builder.Indent().Append(destProp).Append(" = default!;").NewLine();
-                builder.EndScope();
-                builder.Indent().Append("else").NewLine();
-            }
+            // A default ImmutableArray<T> throws when it is read, so a null source gives an empty one, as
+            // DefaultCollectionConverter does
+            var nullValue = mapCollection.TargetShape == CollectionTargetShape.ImmutableArray
+                ? $"global::System.Collections.Immutable.ImmutableArray<{dstElem}>.Empty"
+                : "default!";
+            builder.Indent().Append("if (").Append(sourceAccess).Append(" is null)").NewLine();
+            builder.BeginScope();
+            builder.Indent().Append(destProp).Append(" = ").Append(nullValue).Append(";").NewLine();
+            builder.EndScope();
+            builder.Indent().Append("else").NewLine();
         }
 
         // The locals below (__src, __srcList, __count, __list, __dst, ...) have fixed names, so each

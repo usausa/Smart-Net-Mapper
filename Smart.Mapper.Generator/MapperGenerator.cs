@@ -27,34 +27,12 @@ public sealed class MapperGenerator : IIncrementalGenerator
                 static (context, _) => MapperModelBuilder.BuildModel(context))
             .Collect();
 
-        // The syntax trees of the mapper methods, which the warnings are located in, so that a #pragma directive
-        // suppresses them as it does a diagnostic of the compiler. A tree of a file not edited stays the same
-        // instance, so this changes only with a file declaring a mapper.
-        var treeProvider = context.SyntaxProvider
-            .ForAttributeWithMetadataName(
-                Names.MapperAttribute,
-                static (syntax, _) => IsMethodSyntax(syntax),
-                static (context, _) => context.TargetNode.SyntaxTree)
-            .Collect();
-
-        context.RegisterSourceOutput(
-            methodProvider.Combine(treeProvider),
-            static (context, pair) => ReportDiagnostics(context, pair.Left, pair.Right));
+        context.ReportDiagnostics(methodProvider.SelectMany(static (methods, _) => SelectDiagnostics(methods)));
 
         // The profile of the assembly is looked at once, so that a culture of it that is not a culture name is reported
         // once, at the profile, and not for every mapper taking it
-        var assemblyProfileProvider = context.CompilationProvider
-            .Select(static (compilation, _) => MapperModelBuilder.ValidateAssemblyProfile(compilation));
-        context.RegisterSourceOutput(
-            assemblyProfileProvider,
-            static (context, profile) =>
-            {
-                ImmutableArray<SyntaxTree> trees = profile.Tree is null ? [] : [profile.Tree];
-                foreach (var info in profile.Diagnostics)
-                {
-                    context.ReportDiagnostic(ToDiagnostic(info, trees));
-                }
-            });
+        context.ReportDiagnostics(context.CompilationProvider
+            .SelectMany(static (compilation, _) => MapperModelBuilder.ValidateAssemblyProfile(compilation)));
 
         // The source does not depend on the locations the diagnostics are reported at (the warnings, and the
         // attributes), which change as the code around them moves
@@ -68,7 +46,7 @@ public sealed class MapperGenerator : IIncrementalGenerator
                 .Select(static g => new ClassMethodsModel(g.Key.Namespace, g.Key.ClassName, new EquatableArray<MapperMethodModel>(g)))
                 .ToImmutableArray();
         });
-        context.RegisterImplementationSourceOutput(
+        context.RegisterSourceOutput(
             groups,
             static (context, group) => Execute(context, group));
     }
@@ -86,59 +64,26 @@ public sealed class MapperGenerator : IIncrementalGenerator
 
     // パーサーから受け取ったモデルをクラスごとにグループ化し、ソースファイルを生成する。診断も発行する。
     // Groups parsed mapper models by class, generates one source file per class, and reports diagnostics.
-    private static void ReportDiagnostics(SourceProductionContext context, ImmutableArray<Result<MapperMethodModel>> methods, ImmutableArray<SyntaxTree> trees)
-    {
-        var infos = methods.SelectError()
+    private static IEnumerable<DiagnosticInfo> SelectDiagnostics(ImmutableArray<Result<MapperMethodModel>> methods) =>
+        methods.SelectDiagnostics()
             .Concat(methods.SelectValue().SelectMany(static x => x.Warnings))
-            .Concat(FindHintNameCollisions(methods).Values)
+            .Concat(FindHintNameCollisions(methods).Values.Select(static x => new DiagnosticInfo(Diagnostics.HintNameCollision, null, GetTypeName(x.Item), GetTypeName(x.Other))))
             .Distinct();
-        foreach (var info in infos)
-        {
-            context.ReportDiagnostic(ToDiagnostic(info, trees));
-        }
-    }
 
     private static string GetHintName(string ns, string className) =>
         HintNameBuilder.Build(ns, className);
 
-    private static Dictionary<string, DiagnosticInfo> FindHintNameCollisions(ImmutableArray<Result<MapperMethodModel>> methods)
-    {
-        var collisions = new Dictionary<string, DiagnosticInfo>(StringComparer.Ordinal);
-        var firsts = new Dictionary<string, (string HintName, string TypeName)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var method in methods.SelectValue().OrderBy(static x => GetHintName(x.Namespace, x.ClassName), StringComparer.Ordinal))
-        {
-            var hintName = GetHintName(method.Namespace, method.ClassName);
-            var typeName = String.IsNullOrEmpty(method.Namespace) ? method.ClassName : $"{method.Namespace}.{method.ClassName}";
-            if (!firsts.TryGetValue(hintName, out var first))
-            {
-                firsts.Add(hintName, (hintName, typeName));
-            }
-            else if ((first.HintName != hintName) && !collisions.ContainsKey(hintName))
-            {
-                collisions.Add(hintName, new DiagnosticInfo(Diagnostics.HintNameCollision, (Location?)null, typeName, first.TypeName));
-            }
-        }
+    private static string GetTypeName(MapperMethodModel method) =>
+        String.IsNullOrEmpty(method.Namespace) ? method.ClassName : $"{method.Namespace}.{method.ClassName}";
 
-        return collisions;
-    }
-
-    // A diagnostic located in the syntax tree the model located it in: a location in a tree is what a #pragma
-    // directive suppresses and an editor underlines, which one of the file path alone is not
-    private static Diagnostic ToDiagnostic(DiagnosticInfo info, ImmutableArray<SyntaxTree> trees)
-    {
-        var location = info.Location is { } located
-            ? trees.FirstOrDefault(t => t.FilePath == located.FilePath) is { } tree
-                ? Location.Create(tree, located.TextSpan)
-                : located.ToLocation()
-            : Location.None;
-        return Diagnostic.Create(info.Descriptor, location, info.Properties, [.. info.MessageArgs]);
-    }
+    private static IReadOnlyDictionary<string, (MapperMethodModel Item, MapperMethodModel Other)> FindHintNameCollisions(ImmutableArray<Result<MapperMethodModel>> methods) =>
+        HintNameBuilder.FindCollisions(methods.SelectValue(), static x => GetHintName(x.Namespace, x.ClassName));
 
     private static void Execute(SourceProductionContext context, ClassMethodsModel group)
     {
         context.CancellationToken.ThrowIfCancellationRequested();
 
-        var builder = new SourceBuilder();
+        using var builder = new SourceBuilder();
         MapperSourceBuilder.BuildSource(builder, group.Methods);
 
         context.AddSource(GetHintName(group.Namespace, group.ClassName), builder);

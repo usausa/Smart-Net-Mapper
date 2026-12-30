@@ -108,6 +108,7 @@ public class ConstantExpressionTests
     [Theory]
     [InlineData("[MapConstant(nameof(Dst.Type), typeof(string))]", "__d.Type = typeof(string);")]
     [InlineData("[MapConstant(nameof(Dst.Type), typeof(Dictionary<,>))]", "__d.Type = typeof(global::System.Collections.Generic.Dictionary<,>);")]
+    [InlineData("[MapConstant(nameof(Dst.Type), typeof(Nullable<>))]", "__d.Type = typeof(global::System.Nullable<>);")]
     [InlineData("[MapConstant(nameof(Dst.Value), typeof(List<Kind?>))]", "__d.Value = typeof(global::System.Collections.Generic.List<global::Test.Kind?>);")]
     [InlineData("[MapConstant<Type>(nameof(Dst.Type), typeof(int[]))]", "__d.Type = typeof(int[]);")]
     [InlineData("[MapProperty(nameof(Dst.Type), NullValue = typeof(Src))]", "__d.Type = src.Type ?? typeof(global::Test.Src);")]

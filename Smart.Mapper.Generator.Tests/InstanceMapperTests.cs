@@ -21,7 +21,7 @@ public class InstanceMapperTests
             .Where(static d => (d.Severity == DiagnosticSeverity.Error) || ((d.Severity == DiagnosticSeverity.Warning) && IsGenerated(d)) || d.Id.StartsWith("SMP", StringComparison.Ordinal))
             .Select(static d => d.Id + ": " + d.GetMessage(System.Globalization.CultureInfo.InvariantCulture))
             .ToList();
-        return (GeneratorTestHelper.GetGeneratedSource(source).Replace("\r\n", "\n", StringComparison.Ordinal), problems);
+        return (GeneratorTestHelper.Run(source).AllGeneratedText.Replace("\r\n", "\n", StringComparison.Ordinal), problems);
     }
 
     private static string Source(string members, string declaration = "public sealed partial class M", string field = "private readonly int factor = 2;") =>
@@ -254,8 +254,7 @@ public class InstanceMapperTests
             }
             """;
 
-        var (_, problems) = Build(source);
-        var generated = String.Concat(GeneratorTestHelper.Run(source).GeneratedSources.Values).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var (generated, problems) = Build(source);
 
         Assert.Equal(error, String.Join(",", problems.Select(static p => p.Split(':')[0])));
         Assert.Contains("public virtual partial global::Test.Dst Map(global::Test.Src src)\n", generated, StringComparison.Ordinal);

@@ -25,6 +25,12 @@ internal static class GeneratorTestHelper
 
     public static GeneratorTestResult Run(string source) => Runner.VerifyCompiles(false).Run(source);
 
+    public static IReadOnlyList<string> GetConsoleProblemIds(string source) =>
+        [.. Runner.WithOutputKind(OutputKind.ConsoleApplication).GetProblems(source).Select(static x => x.Id)];
+
+    public static IReadOnlyList<string> GetProblemIdsWithoutImplementationOutput(string source) =>
+        [.. Runner.WithDisabledOutputs(IncrementalGeneratorOutputKind.Implementation).GetProblems(source).Select(static x => x.Id)];
+
     public static IncrementalRunResult RunIncremental(string source, string addedSource) =>
         Runner.WithTracking().RunIncremental(source, addedSource);
 

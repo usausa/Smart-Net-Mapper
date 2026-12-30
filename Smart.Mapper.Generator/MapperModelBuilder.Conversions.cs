@@ -34,9 +34,9 @@ internal static partial class MapperModelBuilder
         return null;
     }
 
-    // The culture of the profile of the assembly that is not a culture name, reported once at the profile, with the
-    // syntax tree it is in, where the diagnostic is located; the mappers go without it (ParseConverterAttributes)
-    internal static (EquatableArray<DiagnosticInfo> Diagnostics, SyntaxTree? Tree) ValidateAssemblyProfile(Compilation compilation)
+    // The culture of the profile of the assembly that is not a culture name, reported once at the profile; the
+    // mappers go without it (ParseConverterAttributes)
+    internal static EquatableArray<DiagnosticInfo> ValidateAssemblyProfile(Compilation compilation)
     {
         foreach (var attribute in compilation.Assembly.GetAttributes())
         {
@@ -46,11 +46,11 @@ internal static partial class MapperModelBuilder
                 !IsValidCultureName(culture) &&
                 (attribute.ApplicationSyntaxReference?.GetSyntax() is { } syntax))
             {
-                return (new EquatableArray<DiagnosticInfo>([new DiagnosticInfo(Diagnostics.InvalidAssemblyCultureName, syntax.GetLocation(), culture)]), syntax.SyntaxTree);
+                return new EquatableArray<DiagnosticInfo>([new DiagnosticInfo(Diagnostics.InvalidAssemblyCultureName, syntax.GetLocation(), culture)]);
             }
         }
 
-        return (default, null);
+        return EquatableArray<DiagnosticInfo>.Empty;
     }
 
     // The culture of [Mapper] is not used by a method taking a CultureInfo, which gives the culture instead. A nullable
@@ -509,7 +509,7 @@ internal static partial class MapperModelBuilder
             // `new Dst()` cannot assign them afterwards, and the members of a dotted path only an initializer
             // reaches.
             if (PropertyPathHelper.GetProperties(destinationType, within, compilation).Any(static p => p.GetSetter()?.IsInitOnly == true) ||
-                GetRequiredMemberNames(destinationType).Any() ||
+                destinationType.HasRequiredMembers() ||
                 model.PropertyMappings.Any(static pm => pm.IsTargetInitOnly))
             {
                 model = model with { UseConstructorMapping = true };
@@ -1443,8 +1443,7 @@ internal static partial class MapperModelBuilder
         // A value the target takes by an implicit reference conversion, through variance as well
         // (IReadOnlyList<Circle> to IReadOnlyList<Shape>), is assigned as it is
         var requiresConversion = TypeNameHelper.RequiresTypeConversion(sourceUnderlyingTypeName, targetUnderlyingTypeName)
-                && (!sourceUnderlyingType.IsAssignableTo(targetUnderlyingType))
-                && !IsImplicitReferenceConversion(sourceUnderlyingType, targetUnderlyingType, compilation);
+                && !IsAssignedAsIs(sourceUnderlyingType, targetUnderlyingType, compilation);
 
         var mapping = new PropertyMappingModel(
             SourcePath: sourcePath,
@@ -1677,8 +1676,8 @@ internal static partial class MapperModelBuilder
         var targetIsEnum = targetUnderlying.TypeKind == TypeKind.Enum;
         var sourceIsString = sourceUnderlying.SpecialType == SpecialType.System_String;
         var targetIsString = targetUnderlying.SpecialType == SpecialType.System_String;
-        var sourceIsNumeric = sourceUnderlying.IsNumericType();
-        var targetIsNumeric = targetUnderlying.IsNumericType();
+        var sourceIsNumeric = sourceUnderlying.IsIntegralType();
+        var targetIsNumeric = targetUnderlying.IsIntegralType();
 
         if (!sourceIsEnum && !targetIsEnum)
         {
@@ -1947,7 +1946,7 @@ internal static partial class MapperModelBuilder
             srcUnderlying = srcFinalProp?.Type.GetUnderlyingType();
             dstUnderlying = (targetTypeOverride ?? dstFinalProp?.Type)?.GetUnderlyingType();
             var assignable = (srcUnderlying is not null) && (dstUnderlying is not null) &&
-                             (srcUnderlying.IsAssignableTo(dstUnderlying) || IsImplicitReferenceConversion(srcUnderlying, dstUnderlying, compilation));
+                             IsAssignedAsIs(srcUnderlying, dstUnderlying, compilation);
             requiresConversion = (!assignable) &&
                 TypeNameHelper.RequiresTypeConversion(sourceUnderlyingTypeName, targetUnderlyingTypeName);
         }

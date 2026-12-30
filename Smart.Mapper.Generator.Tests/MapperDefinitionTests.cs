@@ -80,4 +80,35 @@ public class MapperDefinitionTests
         Assert.DoesNotContain(Errors(source), static id => id != "CS0227");
         Assert.Contains(signature, GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
     }
+
+    // The Program the top-level statements declare is partial without the keyword
+    [Fact]
+    public void ProgramOfTopLevelStatementsIsImplemented()
+    {
+        const string source =
+            """
+            using Smart.Mapper;
+
+            System.Console.WriteLine(Program.Map(new Src { Value = 1 }).Value);
+
+            public class Src { public int Value { get; set; } }
+            public class Dst { public int Value { get; set; } }
+
+            public static partial class Program
+            {
+                [Mapper] public static partial Dst Map(Src source);
+            }
+            """;
+
+        Assert.Empty(GeneratorTestHelper.GetConsoleProblemIds(source));
+    }
+
+    // The implementation is not left out of a build that skips the implementation-only outputs
+    [Fact]
+    public void UserCodeCompilesWithoutImplementationOutput()
+    {
+        const string source = Types + "public static partial class M\n{\n    [Mapper] public static partial Dst Map(Src source);\n}";
+
+        Assert.Empty(GeneratorTestHelper.GetProblemIdsWithoutImplementationOutput(source));
+    }
 }

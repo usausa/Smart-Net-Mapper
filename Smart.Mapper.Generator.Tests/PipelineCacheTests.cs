@@ -130,8 +130,8 @@ public sealed class PipelineCacheTests
 
         // Assert
         Assert.Equal(result.FirstGeneratedText, result.SecondGeneratedText);
-        Assert.Single(result.OutputReasons, static x => x.IsChanged());
-        Assert.Contains(result.OutputReasons, static x => !x.IsChanged());
+        Assert.Equal(2, result.OutputReasons.Count(static x => x.IsChanged()));
+        Assert.Single(result.OutputReasons, static x => !x.IsChanged());
     }
 
     [Fact]

@@ -139,7 +139,7 @@ public class DiagnosticLocationTests
         var moved = compilation.ReplaceSyntaxTree(tree, tree.WithChangedText(SourceText.From("// moved\n// down\n" + source)));
         driver = driver.RunGenerators(moved, TestContext.Current.CancellationToken);
 
-        var reasons = driver.GetRunResult().Results[0].TrackedOutputSteps[WellKnownGeneratorOutputs.ImplementationSourceOutput]
+        var reasons = driver.GetRunResult().Results[0].TrackedOutputSteps[WellKnownGeneratorOutputs.SourceOutput]
             .SelectMany(static step => step.Outputs)
             .Select(static output => output.Reason)
             .ToList();

@@ -150,4 +150,65 @@ public class ConverterTypeResolutionTests
         AssertCompiles(source);
         Assert.Contains("__d.Id = " + value + ";", GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
     }
+
+    // A constraint naming a type parameter in the type containing the constraint type is left to C# as well
+    [Fact]
+    public void ConstraintOnNestedTypeOfTypeParameterMatches()
+    {
+        const string source =
+            """
+            #nullable enable
+            using System;
+            using System.Collections.Generic;
+            using System.Linq;
+            using Smart.Mapper;
+            namespace Test;
+            public class Outer<T> { public interface IItem { } }
+            public class Part { public int Id { get; set; } }
+            public class Item : Outer<Part>.IItem { public int Id { get; set; } }
+            public class Src { public List<Part> Items { get; set; } = []; }
+            public class Dst { public List<Item> Items { get; set; } = []; }
+            public static class Conv
+            {
+                public static List<TDest> ToList<TSource, TDest>(IEnumerable<TSource>? source, Func<TSource, TDest> mapper)
+                    where TDest : Outer<TSource>.IItem => (source ?? []).Select(mapper).ToList();
+            }
+            public static partial class M
+            {
+                [Mapper(AutoMap = false)]
+                [CollectionConverter(typeof(Conv))]
+                [MapCollection(nameof(Dst.Items), Mapper = nameof(MapItem))]
+                public static partial Dst Map(Src src);
+                private static Item MapItem(Part value) => new() { Id = value.Id };
+            }
+            """;
+
+        AssertCompiles(source);
+        Assert.Contains("global::Test.Conv.ToList<global::Test.Part, global::Test.Item>(src.Items, MapItem)", GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
+    }
+
+    // A call binding to a generic method is reported, also when only the type containing the parameter type names its type parameter
+    [Fact]
+    public void GenericConverterTakingNestedTypeOfTypeParameterIsReported()
+    {
+        const string source =
+            """
+            using Smart.Mapper;
+            namespace Test;
+            public class Base { }
+            public class Outer<T> { public class Inner : Base { } }
+            public class Src { public Outer<int>.Inner X { get; set; } = new(); }
+            public class Dst { public int X { get; set; } }
+            public static partial class M
+            {
+                [Mapper]
+                [MapProperty(nameof(Dst.X), nameof(Src.X), Converter = nameof(Conv))]
+                public static partial Dst Map(Src src);
+                private static int Conv(Base value) => 1;
+                private static int Conv<T>(Outer<T>.Inner value) => 2;
+            }
+            """;
+
+        Assert.Equal(["SMP0110"], GeneratorTestHelper.GetDiagnostics(source).Select(static d => d.Id));
+    }
 }

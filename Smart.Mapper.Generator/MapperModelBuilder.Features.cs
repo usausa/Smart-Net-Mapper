@@ -1268,6 +1268,12 @@ internal static partial class MapperModelBuilder
     private static bool IsSameType(ITypeSymbol left, ITypeSymbol right) =>
         left.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == right.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
+    private static bool IsAssignedAsIs(ITypeSymbol source, ITypeSymbol destination, Compilation compilation)
+    {
+        var conversion = compilation.ClassifyConversion(source, destination);
+        return conversion.IsIdentity || (conversion.IsImplicit && (conversion.IsReference || conversion.IsBoxing));
+    }
+
     private static bool IsImplicitReferenceConversion(ITypeSymbol source, ITypeSymbol destination, Compilation compilation)
     {
         var conversion = compilation.ClassifyCommonConversion(source, destination);
@@ -1348,7 +1354,7 @@ internal static partial class MapperModelBuilder
             if ((parameter.HasConstructorConstraint && !SatisfiesNewConstraint(argument)) ||
                 (parameter.HasReferenceTypeConstraint && !argument.IsReferenceType) ||
                 (parameter.HasValueTypeConstraint && (!argument.IsValueType || (argument.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T))) ||
-                parameter.ConstraintTypes.Any(c => !RefersToTypeParameter(c) && !IsConstraintConversion(compilation.ClassifyCommonConversion(argument, c))))
+                parameter.ConstraintTypes.Any(c => !c.ContainsType(static x => x is ITypeParameterSymbol) && !IsConstraintConversion(compilation.ClassifyCommonConversion(argument, c))))
             {
                 return false;
             }
@@ -1356,14 +1362,6 @@ internal static partial class MapperModelBuilder
 
         return true;
     }
-
-    private static bool RefersToTypeParameter(ITypeSymbol type) => type switch
-    {
-        ITypeParameterSymbol => true,
-        IArrayTypeSymbol array => RefersToTypeParameter(array.ElementType),
-        INamedTypeSymbol named => named.TypeArguments.Any(RefersToTypeParameter),
-        _ => false
-    };
 
     // A constraint type takes an identity, reference or boxing conversion.
     private static bool IsConstraintConversion(CommonConversion conversion) =>
@@ -1391,7 +1389,7 @@ internal static partial class MapperModelBuilder
         var constructor = named.InstanceConstructors.FirstOrDefault(static c => (c.Parameters.Length == 0) && (c.DeclaredAccessibility == Accessibility.Public));
         return (named.TypeKind is TypeKind.Class or TypeKind.Struct) &&
                (constructor is not null) &&
-               (!HasRequiredMembers(named) || SetsRequiredMembers(constructor));
+               (!named.HasRequiredMembers() || SetsRequiredMembers(constructor));
     }
 
     // Whether the generated code can write new T() for the instance a void mapper fills: an enum, or a
@@ -1417,20 +1415,7 @@ internal static partial class MapperModelBuilder
         var constructor = FindConstructorWithoutArguments(named, within, compilation);
         return (named.TypeKind is TypeKind.Class or TypeKind.Struct) &&
                (constructor is not null) && IsConstructorCallable(constructor, within, compilation) &&
-               (!HasRequiredMembers(named) || SetsRequiredMembers(constructor));
-    }
-
-    private static bool HasRequiredMembers(INamedTypeSymbol type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (current.GetMembers().Any(static m => m is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
-            {
-                return true;
-            }
-        }
-
-        return false;
+               (!named.HasRequiredMembers() || SetsRequiredMembers(constructor));
     }
 
     private static bool SetsRequiredMembers(IMethodSymbol constructor) =>

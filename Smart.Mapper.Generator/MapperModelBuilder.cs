@@ -53,7 +53,7 @@ internal static partial class MapperModelBuilder
         // partial, or that declaration would not compile (CS0260), and none of them file-local, as the declaration is
         // in another file (CS0759). The mapper is a static or an instance method.
         var typeChain = GetContainingTypes(symbol.ContainingType);
-        if (!symbol.IsPartialDefinition || !typeChain.All(IsPartialType) || typeChain.Any(static t => t.IsFileLocal))
+        if (!symbol.IsPartialDefinition || !context.CanAddPartialDeclaration())
         {
             return Results.Error<MapperMethodModel>(new DiagnosticInfo(Diagnostics.InvalidMethodDefinition, syntax.Identifier.GetLocation(), symbol.Name));
         }
@@ -228,7 +228,7 @@ internal static partial class MapperModelBuilder
             DeclarationModifiers: GetDeclarationModifiers(symbol, syntax),
             MethodName: symbol.Name,
             TypeParameterList: GetTypeParameterList(symbol),
-            ConstraintClauses: GetConstraintClauses(symbol),
+            ConstraintClauses: symbol.TypeParameters.GetConstraintClauses(),
             SourceTypeName: sourceParam.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             SourceParameterName: IdentifierHelper.Escape(sourceParam.Name),
             SourceParameterModifiers: GetParameterModifiers(syntax, 0),
@@ -538,7 +538,7 @@ internal static partial class MapperModelBuilder
             DeclarationModifiers: GetDeclarationModifiers(symbol, syntax),
             MethodName: symbol.Name,
             TypeParameterList: GetTypeParameterList(symbol),
-            ConstraintClauses: GetConstraintClauses(symbol),
+            ConstraintClauses: symbol.TypeParameters.GetConstraintClauses(),
             IsInstance: !symbol.IsStatic,
             IsPlaceholder: true,
             PlaceholderReturnType: returnType,
@@ -622,11 +622,6 @@ internal static partial class MapperModelBuilder
         }
     }
 
-    // Whether every declaration of the type is partial, so that the generated code can add one.
-    private static bool IsPartialType(INamedTypeSymbol type) =>
-        (type.DeclaringSyntaxReferences.Length > 0) &&
-        type.DeclaringSyntaxReferences.All(static r => r.GetSyntax() is TypeDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
-
     // The name of a type with its type parameters, as declared (Mappers<TKey, TValue>).
     private static string GetTypeName(INamedTypeSymbol type) =>
         type.TypeParameters.Length == 0 ? type.Name : type.Name + "<" + String.Join(", ", type.TypeParameters.Select(static p => p.Name)) + ">";
@@ -642,52 +637,6 @@ internal static partial class MapperModelBuilder
         method.TypeParameters.Length == 0
             ? string.Empty
             : "<" + String.Join(", ", method.TypeParameters.Select(static p => IdentifierHelper.EscapeTypeName(p.Name))) + ">";
-
-    // The constraints of the type parameters of a generic method, as the implementing declaration of a partial
-    // method has to repeat them: the primary constraint first, then the types, new() and allows ref struct, with
-    // the nullable annotations as declared (CS8667 otherwise).
-    private static string GetConstraintClauses(IMethodSymbol method)
-    {
-        var clauses = new List<string>();
-        foreach (var parameter in method.TypeParameters)
-        {
-            var constraints = new List<string>();
-            if (parameter.HasReferenceTypeConstraint)
-            {
-                constraints.Add(parameter.ReferenceTypeConstraintNullableAnnotation == NullableAnnotation.Annotated ? "class?" : "class");
-            }
-            else if (parameter.HasUnmanagedTypeConstraint)
-            {
-                constraints.Add("unmanaged");
-            }
-            else if (parameter.HasValueTypeConstraint)
-            {
-                constraints.Add("struct");
-            }
-            else if (parameter.HasNotNullConstraint)
-            {
-                constraints.Add("notnull");
-            }
-
-            constraints.AddRange(parameter.ConstraintTypes.Select(static t => t.ToDisplayString(NullableQualifiedFormat)));
-            if (parameter.HasConstructorConstraint)
-            {
-                constraints.Add("new()");
-            }
-
-            if (parameter.AllowsRefLikeType)
-            {
-                constraints.Add("allows ref struct");
-            }
-
-            if (constraints.Count > 0)
-            {
-                clauses.Add(" where " + IdentifierHelper.EscapeTypeName(parameter.Name) + " : " + String.Join(", ", constraints));
-            }
-        }
-
-        return String.Concat(clauses);
-    }
 
     // The modifiers of a declared parameter other than this (in, ref readonly, ref, scoped, params), in
     // their declared order. The implementation of a partial method has to repeat them.
@@ -1514,7 +1463,7 @@ internal static partial class MapperModelBuilder
             refKinds[i] = refKind;
         }
 
-        if (method.TypeParameters.Any(p => !declaredTypes.Any(t => HasTypeParameter(t, p))))
+        if (method.TypeParameters.Any(p => !declaredTypes.Any(t => t.ContainsType(x => SymbolEqualityComparer.Default.Equals(x, p)))))
         {
             return null;
         }
@@ -1528,7 +1477,7 @@ internal static partial class MapperModelBuilder
     // IEnumerable<T> and a List<X>), as the call infers them; null when they cannot be inferred so.
     private static ITypeSymbol? InferParameterType(IMethodSymbol method, ITypeSymbol parameterType, ITypeSymbol argumentType)
     {
-        if (!method.IsGenericMethod || !HasMethodTypeParameter(parameterType))
+        if (!method.IsGenericMethod || !parameterType.ContainsType(static x => x is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method }))
         {
             return parameterType;
         }
@@ -1561,22 +1510,6 @@ internal static partial class MapperModelBuilder
         IArrayTypeSymbol array => array.ElementType,
         INamedTypeSymbol { TypeArguments.Length: 1 } named => named.TypeArguments[0],
         _ => null
-    };
-
-    private static bool HasMethodTypeParameter(ITypeSymbol type) => type switch
-    {
-        ITypeParameterSymbol parameter => parameter.TypeParameterKind == TypeParameterKind.Method,
-        IArrayTypeSymbol array => HasMethodTypeParameter(array.ElementType),
-        INamedTypeSymbol named => named.TypeArguments.Any(HasMethodTypeParameter),
-        _ => false
-    };
-
-    private static bool HasTypeParameter(ITypeSymbol type, ITypeParameterSymbol typeParameter) => type switch
-    {
-        ITypeParameterSymbol parameter => SymbolEqualityComparer.Default.Equals(parameter, typeParameter),
-        IArrayTypeSymbol array => HasTypeParameter(array.ElementType, typeParameter),
-        INamedTypeSymbol named => named.TypeArguments.Any(t => HasTypeParameter(t, typeParameter)),
-        _ => false
     };
 
     // Whether an argument goes to a parameter: a value, or a variable passed without a modifier, to one by value, in or

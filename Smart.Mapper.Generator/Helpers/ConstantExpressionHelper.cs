@@ -6,6 +6,8 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
+using SourceGenerateHelper;
+
 // Writes an attribute argument as the C# expression the generated code assigns: a literal of the constant's
 // type, spelled the same whatever culture the generator runs under (a byte, sbyte, short or ushort, which has
 // no literal of its own, as a cast), a member of an enum (a cast of its number for a value no member has, such
@@ -36,9 +38,7 @@ internal static class ConstantExpressionHelper
         {
             TypedConstantKind.Primitive => FormatPrimitive(constant.Value, typed),
             TypedConstantKind.Enum => FormatEnum(constant.Type, constant.Value),
-            TypedConstantKind.Type => (constant.Value is ITypeSymbol type) && CanReferTo(type)
-                ? "typeof(" + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")"
-                : null,
+            TypedConstantKind.Type => (constant.Value is ITypeSymbol type) && CanReferTo(type) ? type.ToTypeOfExpression() : null,
             TypedConstantKind.Array => FormatArray(constant),
             _ => null
         };

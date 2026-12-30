@@ -5,7 +5,6 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -34,8 +33,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to an array using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static TDest[]? ToArray<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)
@@ -51,8 +48,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to a List using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static List<TDest>? ToList<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)
@@ -649,8 +644,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to an ImmutableArray using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static ImmutableArray<TDest> ToImmutableArray<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)
@@ -672,8 +665,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to an ImmutableList using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static ImmutableList<TDest>? ToImmutableList<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)
@@ -689,8 +680,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to a HashSet using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static HashSet<TDest>? ToHashSet<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)
@@ -706,8 +695,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to an ImmutableHashSet using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static ImmutableHashSet<TDest>? ToImmutableHashSet<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)
@@ -723,8 +710,6 @@ public static class DefaultCollectionConverter
 
     // Converts a collection to a FrozenSet using the specified void mapper action.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresUnreferencedCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
-    [RequiresDynamicCode("Action-based overloads use new() constraint which may not be AOT-safe. Use generated mapper code instead.")]
     public static FrozenSet<TDest>? ToFrozenSet<TSource, TDest>(
         IEnumerable<TSource>? source,
         Action<TSource, TDest> mapper)

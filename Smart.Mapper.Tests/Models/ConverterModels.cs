@@ -115,7 +115,7 @@ public class ObsoleteConverterDestination
 public static class ObsoleteSpecializedConverter
 {
     [Obsolete("Use Convert", true)]
-    public static string ConvertToString(int source) => "specialized";
+    public static string ConvertToString(int source) => $"specialized {source}";
 
     public static TDestination Convert<TSource, TDestination>(TSource source) =>
         DefaultValueConverter.Convert<string, TDestination>("generic " + DefaultValueConverter.Convert<TSource, string>(source));

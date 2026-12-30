@@ -810,6 +810,7 @@ destination.Child = source.Child is not null ? MapChild(source.Child!) : default
 - Of the overloads, the one the call binds to is used, as C# binds it: one of the types themselves over one through conversions. A call binding to a method that does not match (a more specific one returning another type, a generic one, one with optional parameters or `params`, or one obsolete as an error), or two overloads matching through conversions alike, which would make the call ambiguous, are reported (SMP0214).
 - For a member the constructor of a return-type mapper assigns, or a parameter the target names when no member has its name, the value of the parameter's type is made before construction and passed as the argument. For an `init`-only target, or a `required` one the constructor called does not set, a return-type mapper makes the value before construction and sets it in the object initializer, as `[MapCollection]` does ([`init`-only and `required` members](#init-only-and-required-members)).
 - A `[MapNested]` target is assigned by the mapper, so a `[MapCondition]` of it is reported (SMP0109).
+- References are not tracked, so an object graph with a cycle recurses until the stack overflows.
 
 ---
 
@@ -944,7 +945,7 @@ The method is picked by the target type (`ToList`, `ToArray`, `ToHashSet`, `ToIm
 | `ToImmutableHashSet` | `ImmutableHashSet<TDest>?` | same |
 | `ToFrozenSet` | `FrozenSet<TDest>?` | same |
 
-A null source gives `null`, or an empty `ImmutableArray<TDest>`. The `Action` overloads take an `IEnumerable<T>` source, need the `new()` constraint, and are marked `RequiresUnreferencedCode` and `RequiresDynamicCode` ([NativeAOT and trimming](#nativeaot-and-trimming)).
+A null source gives `null`, or an empty `ImmutableArray<TDest>`. The `Action` overloads take an `IEnumerable<T>` source and need the `new()` constraint.
 
 `CollectionStrategy.InPlace` always emits the loop, so a collection converter is not used with it.
 
@@ -1273,7 +1274,7 @@ The conversions do not call a member obsolete as an error; another conversion ta
 
 ### Enum conversions
 
-An enum going to another enum matches the members by name. A value no member of the target has the name of, such as a combination of flags, gives `default`, or `null` to a nullable enum target. A string goes to an enum the same way, a string no member has the name of going through `Enum.Parse`, which throws for one it cannot parse, or to a nullable enum target through `Enum.TryParse`, which gives `null` for it (a number in the string still gives its value). An enum goes to a string as the member name (`ToString()` for a value no member has), and to and from a number by a cast. Strict mode reports the members of the source enum no member of the target enum has the name of (SMP0503).
+An enum going to another enum matches the members by name, always exactly (`NameComparison` does not apply). A value no member of the target has the name of, such as a combination of flags, gives `default`, or `null` to a nullable enum target. A string goes to an enum the same way, a string no member has the name of going through `Enum.Parse`, which throws for one it cannot parse, or to a nullable enum target through `Enum.TryParse`, which gives `null` for it (a number in the string still gives its value). An enum goes to a string as the member name (`ToString()` for a value no member has), and to and from a number by a cast. Strict mode reports the members of the source enum no member of the target enum has the name of (SMP0503).
 
 An enum member marked `[Obsolete]` is written as a cast of its value in these switches ([Obsolete members](#obsolete-members)).
 
@@ -1595,8 +1596,7 @@ Smart.Mapper is fully compatible with NativeAOT and IL trimming.
 
 - `<IsAotCompatible>true</IsAotCompatible>` is declared in `Smart.Mapper.csproj`
 - All type conversions are handled through specialized methods - no generic reflection fallback at runtime; a conversion that would need the generic fallback is reported (SMP0402)
-- The generated code never uses `Activator.CreateInstance`; object creation is expanded inline by the generator (the `Action` overloads of `DefaultCollectionConverter`, which create elements with `new()`, are marked `RequiresUnreferencedCode` and `RequiresDynamicCode`)
-- `[DynamicallyAccessedMembers]` annotations (public methods and public nested types) are applied to `ValueConverterAttribute.ConverterType` and `CollectionConverterAttribute.ConverterType`
+- The generated code never uses `Activator.CreateInstance`; object creation is expanded inline by the generator (the `Action` overloads of `DefaultCollectionConverter`, which create elements with `new()`, are AOT-safe as well)
 
 > **`[MapExpression]` warning** - If an expression contains reflection APIs (`Activator`, `Type.GetType`, `Assembly.Load`, `MethodInfo`, `PropertyInfo`, `FieldInfo`, `RuntimeHelpers.GetUninitializedObject`, `MakeGenericType`, `MakeGenericMethod`), SMP0403 is emitted at the attribute. Prefer `[MapFrom]` or `[MapUsing]` in AOT contexts.
 

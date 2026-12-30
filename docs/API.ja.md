@@ -810,6 +810,7 @@ destination.Child = source.Child is not null ? MapChild(source.Child!) : default
 - オーバーロードは、C# が呼び出しを結び付けるものを使います。型そのものを受け取るものが、変換を通すものより先です。一致しないメソッド（別の型を返す、より具体的なもの、ジェネリックメソッド、省略可能な引数や `params` のあるもの、エラー扱いの `[Obsolete]` のもの）に結び付く呼び出しや、同じように変換を通して一致する 2 つのオーバーロード（呼び出しがあいまいになります）は診断されます（SMP0214）。
 - 戻り値のあるマッパーのコンストラクタが代入するメンバーや、同じ名前のメンバーがない引数を指すターゲットでは、引数の型の値を構築の前に作り、引数として渡します。`init` 専用のターゲットや、呼ぶコンストラクタが設定しない `required` のターゲットには、戻り値のあるマッパーが `[MapCollection]` と同じく構築の前に値を作り、オブジェクト初期化子で入れます（[`init` 専用と `required` のメンバー](#init-専用と-required-のメンバー)）。
 - `[MapNested]` のターゲットはマッパーが代入するため、そこへの `[MapCondition]` は診断されます（SMP0109）。
+- 参照は追跡しないため、循環のあるオブジェクトでは再帰が続き、スタックオーバーフローになります。
 
 ---
 
@@ -944,7 +945,7 @@ public static partial void Map(Source source, Destination destination);
 | `ToImmutableHashSet` | `ImmutableHashSet<TDest>?` | 同上 |
 | `ToFrozenSet` | `FrozenSet<TDest>?` | 同上 |
 
-ソースが null なら `null` を、`ImmutableArray<TDest>` では空の配列を返します。`Action` のオーバーロードは `IEnumerable<T>` のソースを受け取り、`new()` の制約が必要で、`RequiresUnreferencedCode` と `RequiresDynamicCode` が付いています（[NativeAOT / トリミング](#nativeaot--トリミング)）。
+ソースが null なら `null` を、`ImmutableArray<TDest>` では空の配列を返します。`Action` のオーバーロードは `IEnumerable<T>` のソースを受け取り、`new()` の制約が必要です。
 
 `CollectionStrategy.InPlace` は常にループを生成するため、コレクション変換器は使いません。
 
@@ -1273,7 +1274,7 @@ destination.StringValue = source.NullableValue is not null
 
 ### enum の変換
 
-別の enum へ写すときは、メンバーを名前で対応させます。フラグの組み合わせのように、ターゲットに同じ名前のメンバーがない値は `default` になり、null 許容の enum のターゲットでは `null` になります。文字列から enum へ写すときも同じく名前で対応させ、同じ名前のメンバーがない文字列は `Enum.Parse` に渡します（解析できなければ例外になります）。null 許容の enum のターゲットには `Enum.TryParse` で解析し、解析できなければ `null` にします（数字の文字列はその値になります）。enum から文字列へはメンバー名（メンバーのない値は `ToString()` の結果）で、数値との間はキャストで変換します。Strict モードでは、ターゲットの enum に同じ名前のメンバーがないソースの enum のメンバーを警告します（SMP0503）。
+別の enum へ写すときは、メンバーを名前の完全一致で対応させます（`NameComparison` は適用されません）。フラグの組み合わせのように、ターゲットに同じ名前のメンバーがない値は `default` になり、null 許容の enum のターゲットでは `null` になります。文字列から enum へ写すときも同じく名前で対応させ、同じ名前のメンバーがない文字列は `Enum.Parse` に渡します（解析できなければ例外になります）。null 許容の enum のターゲットには `Enum.TryParse` で解析し、解析できなければ `null` にします（数字の文字列はその値になります）。enum から文字列へはメンバー名（メンバーのない値は `ToString()` の結果）で、数値との間はキャストで変換します。Strict モードでは、ターゲットの enum に同じ名前のメンバーがないソースの enum のメンバーを警告します（SMP0503）。
 
 `[Obsolete]` の enum メンバーは、これらの switch では値のキャストで書きます（[廃止されたメンバー](#廃止されたメンバー)）。
 
@@ -1593,8 +1594,7 @@ Smart.Mapper は NativeAOT および IL トリミングに完全対応してい�
 
 - `Smart.Mapper.csproj` に `<IsAotCompatible>true</IsAotCompatible>` を宣言済み
 - すべての型変換はスペシャライズドメソッドで完結 - 実行時のジェネリックリフレクションフォールバックなし。汎用のフォールバックが必要な変換は診断される（SMP0402）
-- 生成コードは `Activator.CreateInstance` を使用しない。オブジェクト生成はジェネレーターがインライン展開（要素を `new()` で生成する `DefaultCollectionConverter` の `Action` オーバーロードには `RequiresUnreferencedCode` と `RequiresDynamicCode` を付与）
-- `ValueConverterAttribute.ConverterType` と `CollectionConverterAttribute.ConverterType` に `[DynamicallyAccessedMembers]` 注釈（public のメソッドと public の入れ子の型）を付与済み
+- 生成コードは `Activator.CreateInstance` を使用しない。オブジェクト生成はジェネレーターがインライン展開（要素を `new()` で生成する `DefaultCollectionConverter` の `Action` オーバーロードも AOT で使用できる）
 
 > **`[MapExpression]` の注意** - 式の中にリフレクション API（`Activator`・`Type.GetType`・`Assembly.Load`・`MethodInfo`・`PropertyInfo`・`FieldInfo`・`RuntimeHelpers.GetUninitializedObject`・`MakeGenericType`・`MakeGenericMethod`）が含まれる場合、属性の位置で SMP0403 が発行されます。AOT 環境では `[MapFrom]` または `[MapUsing]` への置き換えを検討してください。
 

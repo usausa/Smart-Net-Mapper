@@ -3,6 +3,7 @@ namespace Smart.Mapper.Generator.Tests;
 using System.Collections.Generic;
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 using Smart.Mapper;
 
@@ -13,7 +14,8 @@ internal static class GeneratorTestHelper
     private static GeneratorTestRunner Runner => GeneratorTestRunner
         .For<MapperGenerator>()
         .WithReference(typeof(MapperAttribute).Assembly)
-        .WithDiagnosticPrefix("SMP");
+        .WithDiagnosticPrefix("SMP")
+        .WithLanguageVersion(LanguageVersion.CSharp14);
 
     public static IReadOnlyList<Diagnostic> GetDiagnostics(string source) => Runner.GetDiagnostics(source);
 
@@ -25,6 +27,9 @@ internal static class GeneratorTestHelper
 
     public static IncrementalRunResult RunIncremental(string source, string addedSource) =>
         Runner.WithTracking().RunIncremental(source, addedSource);
+
+    public static IncrementalRunResult RunIncrementalEdit(string source, string editedSource) =>
+        Runner.WithTracking().RunIncrementalEdit(source, editedSource);
 
     public static (GeneratorDriver Driver, Compilation Compilation) CreateTrackingDriver(string source) =>
         Runner.WithTracking().CreateDriver(source);

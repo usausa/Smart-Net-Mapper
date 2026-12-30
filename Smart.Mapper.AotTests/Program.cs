@@ -111,4 +111,46 @@ Console.WriteLine("Smart.Mapper AOT smoke tests starting...");
     Console.WriteLine("  [OK] Culture that does not exist");
 }
 
+// 10. In-place collection mapping
+{
+    var items = new List<ItemDst> { new() { Id = 9 } };
+    var dst = new CollDst { Items = items };
+    AotMappers.MapInPlace(new CollSrc { Items = [new ItemSrc { Id = 1, Label = "x" }] }, dst);
+    Assert(ReferenceEquals(dst.Items, items), "InPlace: Items instance");
+    Assert(items.Count == 1, "InPlace: Items count");
+    Assert(items[0].Label == "x", "InPlace: Items[0].Label");
+    Console.WriteLine("  [OK] In-place collection mapping");
+}
+
+// 11. Frozen collection mapping
+{
+    var dst = AotMappers.MapToFrozen(new CollSrc { Items = [new ItemSrc { Id = 1, Label = "x" }] });
+    Assert(dst.Items?.Single().Label == "x", "Frozen: Items");
+    Console.WriteLine("  [OK] Frozen collection mapping");
+}
+
+// 12. Collection converter
+{
+    var src = new CollSrc
+    {
+        Items = [new ItemSrc { Id = 1, Label = "x" }, new ItemSrc { Id = 2, Label = "y" }]
+    };
+    var dst = new ImmutableDst();
+    AotMappers.MapWithFunc(src, dst);
+    Assert(dst.Items.Length == 2, "CollectionConverter: Func count");
+    Assert(dst.Items[1].Label == "y", "CollectionConverter: Func Items[1].Label");
+    dst = new ImmutableDst();
+    AotMappers.MapWithAction(src, dst);
+    Assert(dst.Items.Length == 2, "CollectionConverter: Action count");
+    Assert(dst.Items[1].Label == "y", "CollectionConverter: Action Items[1].Label");
+    Console.WriteLine("  [OK] Collection converter");
+}
+
+// 13. Generic mapping
+{
+    Assert(AotMappers.Map(new GenericSrc<string> { Value = "x" }).Value == "x", "Generic: class");
+    Assert(AotMappers.Map(new GenericSrc<int> { Value = 3 }).Value == 3, "Generic: struct");
+    Console.WriteLine("  [OK] Generic mapping");
+}
+
 Console.WriteLine("All AOT smoke tests passed.");

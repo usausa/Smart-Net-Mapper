@@ -111,6 +111,30 @@ public sealed class PipelineCacheTests
     }
 
     [Fact]
+    public void EditAboveTargetKeepsModelCached()
+    {
+        // Arrange & Act
+        var result = GeneratorTestHelper.RunIncrementalEdit(Source, "\n" + Source);
+
+        // Assert
+        Assert.Equal(result.FirstGeneratedText, result.SecondGeneratedText);
+        Assert.NotEmpty(result.OutputReasons);
+        Assert.DoesNotContain(result.OutputReasons, static x => x.IsChanged());
+    }
+
+    [Fact]
+    public void EditAboveWarningKeepsCodeCached()
+    {
+        // Arrange & Act
+        var result = GeneratorTestHelper.RunIncrementalEdit(WarningSource, "\n" + WarningSource);
+
+        // Assert
+        Assert.Equal(result.FirstGeneratedText, result.SecondGeneratedText);
+        Assert.Single(result.OutputReasons, static x => x.IsChanged());
+        Assert.Contains(result.OutputReasons, static x => !x.IsChanged());
+    }
+
+    [Fact]
     public void TargetEditRebuildsModel()
     {
         // Arrange & Act

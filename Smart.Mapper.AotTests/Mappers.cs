@@ -5,6 +5,9 @@
 #pragma warning disable CA2227
 namespace Smart.Mapper.AotTests;
 
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+
 // ---- Models ----
 
 // Basic
@@ -56,6 +59,18 @@ public sealed class CollDst
     // ReSharper disable once CollectionNeverUpdated.Global
     public List<ItemDst>? Items { get; set; }
 }
+
+// Immutable and frozen collection
+
+public sealed class ImmutableDst { public ImmutableArray<ItemDst> Items { get; set; } }
+
+public sealed record FrozenDst(FrozenSet<ItemDst>? Items);
+
+// Generic
+
+public sealed class GenericSrc<T> { public T? Value { get; set; } }
+
+public sealed class GenericDst<T> { public T? Value { get; set; } }
 
 // Custom value converter
 
@@ -121,6 +136,34 @@ internal static partial class AotMappers
     [Mapper]
     [MapCollection(nameof(CollDst.Items), nameof(CollSrc.Items), Mapper = nameof(MapItem))]
     public static partial void Map(CollSrc src, CollDst dst);
+
+    [Mapper]
+    [MapCollection(nameof(CollDst.Items), nameof(CollSrc.Items), Mapper = nameof(MapItem), Strategy = CollectionStrategy.InPlace)]
+    public static partial void MapInPlace(CollSrc src, CollDst dst);
+
+    [Mapper]
+    [MapCollection(nameof(FrozenDst.Items), nameof(CollSrc.Items), Mapper = nameof(MapItem))]
+    public static partial FrozenDst MapToFrozen(CollSrc src);
+
+    // Collection converter
+
+    [Mapper]
+    public static partial void FillItem(ItemSrc src, ItemDst dst);
+
+    [Mapper]
+    [CollectionConverter(typeof(DefaultCollectionConverter))]
+    [MapCollection(nameof(ImmutableDst.Items), nameof(CollSrc.Items), Mapper = nameof(MapItem))]
+    public static partial void MapWithFunc(CollSrc src, ImmutableDst dst);
+
+    [Mapper]
+    [CollectionConverter(typeof(DefaultCollectionConverter))]
+    [MapCollection(nameof(ImmutableDst.Items), nameof(CollSrc.Items), Mapper = nameof(FillItem))]
+    public static partial void MapWithAction(CollSrc src, ImmutableDst dst);
+
+    // Generic
+
+    [Mapper]
+    public static partial GenericDst<T> Map<T>(GenericSrc<T> src);
 
     // Custom value converter
 

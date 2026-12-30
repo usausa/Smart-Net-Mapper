@@ -94,27 +94,27 @@ public class CultureNameTests
     }
 
     [Theory]
-    [InlineData("[Mapper(Culture = \"ja-JP\")]", "__culture_ja_JP")]
-    [InlineData("[Mapper(Culture = \"zh-Hant-TW\")]", "__culture_zh_Hant_TW")]
-    [InlineData("[Mapper(Culture = \"de-DE_phoneb\")]", "__culture_de_DE__phoneb")]
-    [InlineData("[Mapper(Culture = \"en\")]", "__culture_en")]
-    public void ValidCultureNameGetsField(string attributes, string field)
+    [InlineData("[Mapper(Culture = \"ja-JP\")]", "__Culture_ja_JP")]
+    [InlineData("[Mapper(Culture = \"zh-Hant-TW\")]", "__Culture_zh_Hant_TW")]
+    [InlineData("[Mapper(Culture = \"de-DE_phoneb\")]", "__Culture_de_DE__phoneb")]
+    [InlineData("[Mapper(Culture = \"en\")]", "__Culture_en")]
+    public void ValidCultureNameGetsClass(string attributes, string name)
     {
         var source = Source(attributes);
 
         AssertCompiles(source);
-        Assert.Contains($"global::System.Globalization.CultureInfo {field} = ", GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
+        Assert.Contains($"file static class {name}", GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
     }
 
-    // Names that would have met in one field get fields of their own
+    // Names that would have met in one class get classes of their own
     [Fact]
-    public void DifferentNamesGetDifferentFields()
+    public void DifferentNamesGetDifferentClasses()
     {
         var source = Source("[Mapper(Culture = \"de-DE\")] [MapProperty(nameof(Dst.Second), Culture = \"de_DE\")]");
 
         AssertCompiles(source);
-        var generated = GeneratorTestHelper.GetGeneratedSource(source);
-        Assert.Contains("__culture_de_DE = global::System.Globalization.CultureInfo.GetCultureInfo(\"de-DE\");", generated, StringComparison.Ordinal);
-        Assert.Contains("__culture_de__DE = global::System.Globalization.CultureInfo.GetCultureInfo(\"de_DE\");", generated, StringComparison.Ordinal);
+        var generated = GeneratorTestHelper.GetGeneratedSource(source).ReplaceLineEndings("\n");
+        Assert.Contains("file static class __Culture_de_DE\n{\n    internal static readonly global::System.Globalization.CultureInfo Value = global::System.Globalization.CultureInfo.GetCultureInfo(\"de-DE\");", generated, StringComparison.Ordinal);
+        Assert.Contains("file static class __Culture_de__DE\n{\n    internal static readonly global::System.Globalization.CultureInfo Value = global::System.Globalization.CultureInfo.GetCultureInfo(\"de_DE\");", generated, StringComparison.Ordinal);
     }
 }

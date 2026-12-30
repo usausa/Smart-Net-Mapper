@@ -56,7 +56,7 @@ public class CultureDefaultTests
     // The class over the assembly
     [InlineData("[assembly: MapperProfile(DefaultCulture = MapperCulture.Current)]", "[MapperProfile(DefaultCulture = MapperCulture.Invariant)]", "[Mapper]", "ConvertToString(src.Amount)")]
     // A culture name over the default
-    [InlineData("[assembly: MapperProfile(DefaultCulture = MapperCulture.Current)]", "", "[Mapper(Culture = \"ja-JP\")]", "ConvertToString(src.Amount, __culture_ja_JP, null)")]
+    [InlineData("[assembly: MapperProfile(DefaultCulture = MapperCulture.Current)]", "", "[Mapper(Culture = \"ja-JP\")]", "ConvertToString(src.Amount, __Culture_ja_JP.Value, null)")]
     // A format applies with the default culture
     [InlineData("", "[MapperProfile(DefaultCulture = MapperCulture.Current)]", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.Amount, " + Current + ", \"N2\")")]
     [InlineData("", "", "[Mapper(DateTimeFormat = \"yyyy\")]", "ConvertToString(src.At, " + Invariant + ", \"yyyy\")")]
@@ -70,13 +70,13 @@ public class CultureDefaultTests
 
     [Theory]
     // The culture and the formats of the assembly profile, under those of the class and the method
-    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "", "[Mapper]", "ConvertToString(src.Amount, __culture_ja_JP, null)")]
-    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "[MapperProfile(Culture = \"en-US\")]", "[Mapper]", "ConvertToString(src.Amount, __culture_en_US, null)")]
-    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "[MapperProfile(Culture = \"en-US\")]", "[Mapper(Culture = \"de-DE\")]", "ConvertToString(src.Amount, __culture_de_DE, null)")]
+    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "", "[Mapper]", "ConvertToString(src.Amount, __Culture_ja_JP.Value, null)")]
+    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "[MapperProfile(Culture = \"en-US\")]", "[Mapper]", "ConvertToString(src.Amount, __Culture_en_US.Value, null)")]
+    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "[MapperProfile(Culture = \"en-US\")]", "[Mapper(Culture = \"de-DE\")]", "ConvertToString(src.Amount, __Culture_de_DE.Value, null)")]
     [InlineData("[assembly: MapperProfile(NumberFormat = \"N1\")]", "", "[Mapper]", "ConvertToString(src.Amount, " + Invariant + ", \"N1\")")]
     [InlineData("[assembly: MapperProfile(NumberFormat = \"N1\")]", "[MapperProfile(NumberFormat = \"N3\")]", "[Mapper]", "ConvertToString(src.Amount, " + Invariant + ", \"N3\")")]
     // Each setting on its own: the culture of the assembly with the format of the class
-    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "[MapperProfile(NumberFormat = \"N3\")]", "[Mapper]", "ConvertToString(src.Amount, __culture_ja_JP, \"N3\")")]
+    [InlineData("[assembly: MapperProfile(Culture = \"ja-JP\")]", "[MapperProfile(NumberFormat = \"N3\")]", "[Mapper]", "ConvertToString(src.Amount, __Culture_ja_JP.Value, \"N3\")")]
     public void AssemblyProfileGivesWhatMethodAndClassDoNotSet(string assemblyAttributes, string classAttributes, string mapper, string call)
     {
         var (generated, problems) = Build(Source(assemblyAttributes, classAttributes, mapper + "\n    [MapProperty(nameof(Dst.Name), \"name\")]\n    public static partial Dst Map(Src src);"));
@@ -112,14 +112,14 @@ public class CultureDefaultTests
     [InlineData("", "[Mapper] public static partial void Map(Src src, Dst dst, CultureInfo culture);", "ConvertToString(src.Amount, culture, null)")]
     [InlineData("[MapperProfile(Culture = \"ja-JP\", DefaultCulture = MapperCulture.Current)]", "[Mapper] public static partial Dst Map(Src src, CultureInfo culture);", "ConvertToString(src.At, culture, null)")]
     // The culture of [MapProperty] over the parameter
-    [InlineData("", "[Mapper] [MapProperty(nameof(Dst.Amount), Culture = \"en-US\")] public static partial Dst Map(Src src, CultureInfo culture);", "ConvertToString(src.Amount, __culture_en_US, null)")]
+    [InlineData("", "[Mapper] [MapProperty(nameof(Dst.Amount), Culture = \"en-US\")] public static partial Dst Map(Src src, CultureInfo culture);", "ConvertToString(src.Amount, __Culture_en_US.Value, null)")]
     [InlineData("", "[Mapper] [MapProperty(nameof(Dst.Amount), Culture = \"en-US\")] public static partial Dst Map(Src src, CultureInfo culture);", "ConvertToString(src.At, culture, null)")]
     // A format applies with the parameter
     [InlineData("", "[Mapper(NumberFormat = \"N2\")] public static partial Dst Map(Src src, CultureInfo culture);", "ConvertToString(src.Amount, culture, \"N2\")")]
     // One that may be null falls back to the culture of the method without it
     [InlineData("", "[Mapper] public static partial Dst Map(Src src, CultureInfo? culture);", "ConvertToString(src.Amount, (culture ?? " + Invariant + "), null)")]
-    [InlineData("[MapperProfile(Culture = \"ja-JP\")]", "[Mapper] public static partial Dst Map(Src src, CultureInfo? culture);", "ConvertToString(src.Amount, (culture ?? __culture_ja_JP), null)")]
-    [InlineData("[MapperProfile(Culture = \"ja-JP\")]", "[Mapper] public static partial Dst Map(Src src, CultureInfo? culture);", "__culture_ja_JP = global::System.Globalization.CultureInfo.GetCultureInfo(\"ja-JP\");")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\")]", "[Mapper] public static partial Dst Map(Src src, CultureInfo? culture);", "ConvertToString(src.Amount, (culture ?? __Culture_ja_JP.Value), null)")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\")]", "[Mapper] public static partial Dst Map(Src src, CultureInfo? culture);", "global::System.Globalization.CultureInfo Value = global::System.Globalization.CultureInfo.GetCultureInfo(\"ja-JP\");")]
     [InlineData("[MapperProfile(DefaultCulture = MapperCulture.Current)]", "[Mapper] public static partial Dst Map(Src src, CultureInfo? culture);", "ConvertToString(src.Amount, (culture ?? " + Current + "), null)")]
     public void CultureParameterGivesCulture(string classAttributes, string members, string call)
     {
@@ -185,7 +185,7 @@ public class CultureDefaultTests
         var (generated, problems) = Build(Source(string.Empty, string.Empty, $"{context}\n    [Mapper(Culture = \"ja-JP\")] public static partial Dst Map(Src src, {parameter});\n#nullable enable"));
 
         Assert.Empty(problems);
-        Assert.Contains("ConvertToString(src.Amount, (culture ?? __culture_ja_JP), null)", generated, StringComparison.Ordinal);
+        Assert.Contains("ConvertToString(src.Amount, (culture ?? __Culture_ja_JP.Value), null)", generated, StringComparison.Ordinal);
     }
 
     // The culture of a profile is a default, which the parameter takes over without a warning

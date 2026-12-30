@@ -73,7 +73,7 @@ public class ConstructorParameterTypeTests
     [InlineData("", "new global::Test.Dst(global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.Value))")]
     [InlineData("[MapProperty(nameof(Dst.Value), nameof(Src.Value), Converter = nameof(Text))]", "new global::Test.Dst(Text(src.Value))")]
     [InlineData("[MapProperty(nameof(Dst.Value), nameof(Src.Optional), NullValue = \"0\")]", "new global::Test.Dst(src.Optional is not null ? global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.Optional.GetValueOrDefault()) : \"0\")")]
-    [InlineData("[MapProperty(nameof(Dst.Value), nameof(Src.When), Culture = \"ja-JP\", DateTimeFormat = \"yyyy\")]", "new global::Test.Dst(global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.When, __culture_ja_JP, \"yyyy\"))")]
+    [InlineData("[MapProperty(nameof(Dst.Value), nameof(Src.When), Culture = \"ja-JP\", DateTimeFormat = \"yyyy\")]", "new global::Test.Dst(global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.When, __Culture_ja_JP.Value, \"yyyy\"))")]
     [InlineData("[MapProperty(nameof(Dst.Value), \"Item.B\")]", "new global::Test.Dst(global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.Item!.B))")]
     [InlineData("[MapConstant(nameof(Dst.Value), \"7\")]", "new global::Test.Dst(\"7\")")]
     [InlineData("[MapExpression(nameof(Dst.Value), \"src.Value.ToString()\")]", "static string __expression0(global::Test.Src src) => src.Value.ToString();")]

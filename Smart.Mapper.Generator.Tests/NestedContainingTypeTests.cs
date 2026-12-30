@@ -60,7 +60,7 @@ public class NestedContainingTypeTests
         Assert.EndsWith("return __d;\n}\n}\n}", lines, StringComparison.Ordinal);
     }
 
-    // The kinds and type parameters of the declarations, and the culture field in the innermost type
+    // The kinds and type parameters of the declarations, and the culture class outside of them
     [Fact]
     public void DeclarationsRepeatKindsAndTypeParameters()
     {
@@ -80,10 +80,9 @@ public class NestedContainingTypeTests
             """);
 
         AssertCompiles(source);
-        Assert.Contains(
-            "partial class Outer<T>\n{\npartial record Middle<U>\n{\npartial struct Inner\n{\nprivate static readonly global::System.Globalization.CultureInfo __culture_ja_JP",
-            Lines(source),
-            StringComparison.Ordinal);
+        var lines = Lines(source);
+        Assert.Contains("partial class Outer<T>\n{\npartial record Middle<U>\n{\npartial struct Inner\n{\n[global::System.Runtime.CompilerServices.MethodImpl", lines, StringComparison.Ordinal);
+        Assert.EndsWith("}\n}\n}\nfile static class __Culture_ja_JP\n{\ninternal static readonly global::System.Globalization.CultureInfo Value = global::System.Globalization.CultureInfo.GetCultureInfo(\"ja-JP\");\n}", lines, StringComparison.Ordinal);
     }
 
     // A record struct, and a record, at the top level as well

@@ -14,5 +14,5 @@ internal sealed record CustomParameterModel(
     string Modifiers = "",
     RefKind RefKind = default,
     // For the CultureInfo parameter that may be null, the argument a parameter not taking null gets instead of it: the
-    // culture the conversions go with, which falls back for null as theirs does ("(culture ?? __culture_de_DE)")
+    // culture the conversions go with, which falls back for null as theirs does ("(culture ?? __Culture_de_DE.Value)")
     string? NonNullArgument = default);

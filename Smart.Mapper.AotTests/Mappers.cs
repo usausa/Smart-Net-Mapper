@@ -128,3 +128,18 @@ internal static partial class AotMappers
     [ValueConverter(typeof(IntToStringConverter))]
     public static partial void Map(CvtSource src, CvtDest dst);
 }
+
+public static partial class AotCultureMappers
+{
+    public static readonly string Label = "label";
+
+    static AotCultureMappers()
+    {
+    }
+
+    [Mapper]
+    public static partial TypeConvDest Map(TypeConvSource src);
+
+    [Mapper(Culture = "ja-JP")]
+    public static partial TypeConvDest MapWithCulture(TypeConvSource src);
+}

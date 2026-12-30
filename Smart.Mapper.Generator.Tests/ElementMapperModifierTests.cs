@@ -136,12 +136,12 @@ public class ElementMapperModifierTests
     // The overload a culture calls gets the value and the format as they are. The culture field goes by in
     // to an in / ref readonly CultureInfo, and as is to a type it converts to, as the converted value.
     [Theory]
-    [InlineData("", "public static string ConvertToString(in int value, ref readonly System.Globalization.CultureInfo provider, in string? format) => \"\";", "ConvertToString(src.Value, in __culture_en_US, null)")]
-    [InlineData("", "public static string ConvertToString(int value, in System.Globalization.CultureInfo provider, string? format) => \"\";", "ConvertToString(src.Value, in __culture_en_US, null)")]
-    [InlineData("", "public static string ConvertToString(int value, in System.IFormatProvider provider, string? format) => \"\";", "ConvertToString(src.Value, __culture_en_US, null)")]
-    [InlineData("public int? Count { get; set; }", "public static string ConvertToString(int value, ref readonly System.Globalization.CultureInfo provider, string? format) => \"\";", "ConvertToString(src.Count.GetValueOrDefault(), in __culture_en_US, null)")]
+    [InlineData("", "public static string ConvertToString(in int value, ref readonly System.Globalization.CultureInfo provider, in string? format) => \"\";", "ConvertToString(src.Value, in __Culture_en_US.Value, null)")]
+    [InlineData("", "public static string ConvertToString(int value, in System.Globalization.CultureInfo provider, string? format) => \"\";", "ConvertToString(src.Value, in __Culture_en_US.Value, null)")]
+    [InlineData("", "public static string ConvertToString(int value, in System.IFormatProvider provider, string? format) => \"\";", "ConvertToString(src.Value, __Culture_en_US.Value, null)")]
+    [InlineData("public int? Count { get; set; }", "public static string ConvertToString(int value, ref readonly System.Globalization.CultureInfo provider, string? format) => \"\";", "ConvertToString(src.Count.GetValueOrDefault(), in __Culture_en_US.Value, null)")]
     // An overload taking every argument by value wins
-    [InlineData("", "public static string ConvertToString(int value, in System.Globalization.CultureInfo provider, string? format) => \"\"; public static string ConvertToString(int value, System.IFormatProvider provider, string? format) => \"\";", "ConvertToString(src.Value, __culture_en_US, null)")]
+    [InlineData("", "public static string ConvertToString(int value, in System.Globalization.CultureInfo provider, string? format) => \"\"; public static string ConvertToString(int value, System.IFormatProvider provider, string? format) => \"\";", "ConvertToString(src.Value, __Culture_en_US.Value, null)")]
     public void CultureOverloadArgumentsFollowModifiers(string sourceMember, string overloads, string call)
     {
         var targetMember = sourceMember.Length > 0 ? "public string Count { get; set; } = \"\";" : "public string Value { get; set; } = \"\";";

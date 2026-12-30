@@ -18,7 +18,7 @@ internal static partial class MapperModelBuilder
 {
     internal static DiagnosticInfo? ValidateCultureAndFormat(MapperMethodModel model, MethodDeclarationSyntax syntax)
     {
-        // A culture names the field the generated code gets it into, so it has to be a culture name
+        // A culture names the class the generated code keeps it in, so it has to be a culture name
         // The culture of the method, of [Mapper] or [MapperProfile], is checked first, so that a mapping taking it
         // is not reported at its [MapProperty]
         var cultures = model.PropertyMappings.Select(static m => (Culture: m.EffectiveCulture, m.AttributeIndex))

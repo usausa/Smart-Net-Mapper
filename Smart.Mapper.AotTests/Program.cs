@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Smart.Mapper.AotTests;
 
 static void Assert(bool condition, string message)
@@ -90,6 +92,23 @@ Console.WriteLine("Smart.Mapper AOT smoke tests starting...");
     AotMappers.Map(src, dst);
     Assert(dst.Value == "123", "CustomConverter: Value");
     Console.WriteLine("  [OK] Custom value converter");
+}
+
+// 9. Culture that does not exist (InvariantGlobalization)
+{
+    var src = new TypeConvSource { IntVal = 42 };
+    Assert(AotCultureMappers.Label == "label", "Culture: static field");
+    Assert(AotCultureMappers.Map(src).IntVal == "42", "Culture: mapper without culture");
+    try
+    {
+        AotCultureMappers.MapWithCulture(src);
+        Assert(false, "Culture: mapper with culture");
+    }
+    catch (TypeInitializationException e)
+    {
+        Assert(e.InnerException is CultureNotFoundException, "Culture: inner exception");
+    }
+    Console.WriteLine("  [OK] Culture that does not exist");
 }
 
 Console.WriteLine("All AOT smoke tests passed.");

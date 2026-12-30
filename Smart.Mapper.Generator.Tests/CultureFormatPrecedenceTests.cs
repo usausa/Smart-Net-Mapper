@@ -41,14 +41,14 @@ public class CultureFormatPrecedenceTests
 
     [Theory]
     // The method's format wins over the profile's, with the profile's culture
-    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\")]", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.Amount, __culture_ja_JP, \"N2\")")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\")]", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.Amount, __Culture_ja_JP.Value, \"N2\")")]
     // The profile's format applies under the method's culture
-    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.Amount, __culture_en_US, \"N0\")")]
-    [InlineData("[MapperProfile(NumberFormat = \"N0\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.Amount, __culture_en_US, \"N0\")")]
-    [InlineData("[MapperProfile(Culture = \"ja-JP\", DateTimeFormat = \"yyyy/MM/dd\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.At, __culture_en_US, \"yyyy/MM/dd\")")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.Amount, __Culture_en_US.Value, \"N0\")")]
+    [InlineData("[MapperProfile(NumberFormat = \"N0\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.Amount, __Culture_en_US.Value, \"N0\")")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\", DateTimeFormat = \"yyyy/MM/dd\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.At, __Culture_en_US.Value, \"yyyy/MM/dd\")")]
     // Each setting on its own
-    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\", DateTimeFormat = \"yyyy\")]", "[Mapper(DateTimeFormat = \"MM\")]", "ConvertToString(src.At, __culture_ja_JP, \"MM\")")]
-    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\", DateTimeFormat = \"yyyy\")]", "[Mapper(DateTimeFormat = \"MM\")]", "ConvertToString(src.Amount, __culture_ja_JP, \"N0\")")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\", DateTimeFormat = \"yyyy\")]", "[Mapper(DateTimeFormat = \"MM\")]", "ConvertToString(src.At, __Culture_ja_JP.Value, \"MM\")")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\", NumberFormat = \"N0\", DateTimeFormat = \"yyyy\")]", "[Mapper(DateTimeFormat = \"MM\")]", "ConvertToString(src.Amount, __Culture_ja_JP.Value, \"N0\")")]
     public void EachSettingComesFromMethodThenProfile(string profile, string mapper, string call)
     {
         var source = Source(profile, mapper);
@@ -62,8 +62,8 @@ public class CultureFormatPrecedenceTests
     [InlineData("[MapperProfile(NumberFormat = \"N0\")]", "[Mapper]", "ConvertToString(src.Amount, global::System.Globalization.CultureInfo.InvariantCulture, \"N0\")")]
     [InlineData("", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.Amount, global::System.Globalization.CultureInfo.InvariantCulture, \"N2\")")]
     // A culture from the profile serves the method's format, and the other way round
-    [InlineData("[MapperProfile(Culture = \"ja-JP\")]", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.Amount, __culture_ja_JP, \"N2\")")]
-    [InlineData("[MapperProfile(NumberFormat = \"N0\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.Amount, __culture_en_US, \"N0\")")]
+    [InlineData("[MapperProfile(Culture = \"ja-JP\")]", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.Amount, __Culture_ja_JP.Value, \"N2\")")]
+    [InlineData("[MapperProfile(NumberFormat = \"N0\")]", "[Mapper(Culture = \"en-US\")]", "ConvertToString(src.Amount, __Culture_en_US.Value, \"N0\")")]
     // A numeric format leaves a date to the conversion without a culture
     [InlineData("", "[Mapper(NumberFormat = \"N2\")]", "ConvertToString(src.At)")]
     public void FormatWithoutCultureAppliesWithInvariantCulture(string profile, string mapper, string call)
@@ -79,7 +79,7 @@ public class CultureFormatPrecedenceTests
     [InlineData("", "[Mapper(NumberFormat = \"N2\")]", "global::Test.Money.Parse(src.Price, global::System.Globalization.CultureInfo.InvariantCulture)")]
     [InlineData("", "[Mapper(DateTimeFormat = \"yyyy-MM-dd\")]", "global::Test.Money.Parse(src.Price, global::System.Globalization.CultureInfo.InvariantCulture)")]
     [InlineData("[assembly: MapperProfile(DateTimeFormat = \"yyyy-MM-dd\")]", "[Mapper]", "global::Test.Money.Parse(src.Price, global::System.Globalization.CultureInfo.InvariantCulture)")]
-    [InlineData("", "[Mapper(Culture = \"de-DE\", NumberFormat = \"N2\")]", "global::Test.Money.Parse(src.Price, __culture_de_DE)")]
+    [InlineData("", "[Mapper(Culture = \"de-DE\", NumberFormat = \"N2\")]", "global::Test.Money.Parse(src.Price, __Culture_de_DE.Value)")]
     // A number is parsed by the value converter, with the format
     [InlineData("", "[Mapper(NumberFormat = \"N2\")]", "ConvertToDecimal(src.Amount, global::System.Globalization.CultureInfo.InvariantCulture, \"N2\")")]
     public void FormatLeavesParsableToParse(string assemblyAttributes, string mapper, string call)

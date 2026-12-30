@@ -1408,11 +1408,13 @@ The `DefaultCulture` of the class profile wins over the one of the assembly prof
 
 ### Culture names
 
-`Culture` of `[MapProperty]`, `[Mapper]` and `[MapperProfile]` names a culture, such as `"ja-JP"`: subtags of letters and digits separated by hyphens, such as `ja-JP` or `zh-Hant-TW` (a language of 1 to 8 letters, and subtags of 1 to 8 letters and digits), with an alternate sort order after an underscore, such as `de-DE_phoneb` (SMP0401 otherwise). The culture names the field the generated code keeps it in; whether it exists depends on the system the mapper runs on, and is not checked.
+`Culture` of `[MapProperty]`, `[Mapper]` and `[MapperProfile]` names a culture, such as `"ja-JP"`: subtags of letters and digits separated by hyphens, such as `ja-JP` or `zh-Hant-TW` (a language of 1 to 8 letters, and subtags of 1 to 8 letters and digits), with an alternate sort order after an underscore, such as `de-DE_phoneb` (SMP0401 otherwise). The culture names the class the generated code keeps it in; whether it exists depends on the system the mapper runs on, and is not checked.
 
 An empty name, `Culture = ""`, is not reported: it is the invariant culture, whose name is `""`, at every level. It is a setting as any culture name is, with the precedence of its level ([Culture precedence](#culture-precedence)): `[MapProperty(Culture = "")]` wins over the `CultureInfo` parameter and the culture of the method, and `Culture = ""` of `[Mapper]` or of a profile wins over the cultures of the profiles after it and over `DefaultCulture = MapperCulture.Current`, giving the invariant culture, not the current one. A conversion under it goes as one without a culture goes under `Invariant`: through the overload of the converter without a culture, or with `CultureInfo.InvariantCulture` when a format applies. A nullable `CultureInfo` parameter of a method whose culture is `""` falls back to the invariant culture for null.
 
-With a culture name other than `""`, the conversions go through the overloads of the converter taking the culture. The resolved `CultureInfo` is cached as a `static readonly` field in the generated class, to avoid repeated `GetCultureInfo(...)` calls.
+With a culture name other than `""`, the conversions go through the overloads of the converter taking the culture. The resolved `CultureInfo` is cached in a `static readonly` field of a file-local class of the generated file, one for each culture name, to avoid repeated `GetCultureInfo(...)` calls. A culture name needs C# 11 or later (file-local types).
+
+A culture that does not exist on the system throws `TypeInitializationException`, with the `CultureNotFoundException` as its inner exception, at the mappers using it only. Under `InvariantGlobalization`, no culture name other than `""` exists, unless `PredefinedCulturesOnly` is `false`, which gives every culture the data of the invariant culture.
 
 ### `CultureInfo` parameter
 

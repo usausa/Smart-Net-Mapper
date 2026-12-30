@@ -105,8 +105,8 @@ public class DottedPathConversionTests
             "[Mapper(AutoMap = false, Culture = \"de-DE\", DateTimeFormat = \"yyyy/MM/dd\", NumberFormat = \"N2\")]"));
 
         Assert.Empty(problems);
-        Assert.Contains("__d.When = global::Smart.Mapper.DefaultValueConverter.ConvertToString(source.Inner!.When, __culture_de_DE, \"yyyy/MM/dd\");", generated, StringComparison.Ordinal);
-        Assert.Contains("__d.Amount = global::Smart.Mapper.DefaultValueConverter.ConvertToString(source.Inner!.Amount, __culture_de_DE, \"N2\");", generated, StringComparison.Ordinal);
+        Assert.Contains("__d.When = global::Smart.Mapper.DefaultValueConverter.ConvertToString(source.Inner!.When, __Culture_de_DE.Value, \"yyyy/MM/dd\");", generated, StringComparison.Ordinal);
+        Assert.Contains("__d.Amount = global::Smart.Mapper.DefaultValueConverter.ConvertToString(source.Inner!.Amount, __Culture_de_DE.Value, \"N2\");", generated, StringComparison.Ordinal);
     }
 
     // A format of the path itself goes with the culture of the method, as for a member
@@ -118,6 +118,6 @@ public class DottedPathConversionTests
             "[Mapper(AutoMap = false, Culture = \"de-DE\")]"));
 
         Assert.Empty(problems);
-        Assert.Contains("ConvertToString(source.Inner!.Amount, __culture_de_DE, \"N0\")", generated, StringComparison.Ordinal);
+        Assert.Contains("ConvertToString(source.Inner!.Amount, __Culture_de_DE.Value, \"N0\")", generated, StringComparison.Ordinal);
     }
 }

@@ -289,8 +289,8 @@ public class ConstantExpressionTests
         AssertGenerates(
             source,
             "GetCultureInfo(\"ja-JP\")",
-            "__culture_ja_JP, \"#,##0\\\"円\\\"\")",
-            "__culture_ja_JP, \"yyyy\\\\/MM\")");
+            "__Culture_ja_JP.Value, \"#,##0\\\"円\\\"\")",
+            "__Culture_ja_JP.Value, \"yyyy\\\\/MM\")");
     }
 
     //--------------------------------------------------------------------------------

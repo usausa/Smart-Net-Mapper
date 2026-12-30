@@ -288,7 +288,7 @@ public partial class DiagnosticTests
         var diagnostics = GeneratorTestHelper.GetDiagnostics(source);
 
         Assert.Empty(diagnostics);
-        Assert.Contains("ConvertToString(src.Price, __culture_ja_JP, \"N2\")", GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
+        Assert.Contains("ConvertToString(src.Price, __Culture_ja_JP.Value, \"N2\")", GeneratorTestHelper.GetGeneratedSource(source), StringComparison.Ordinal);
     }
 
     // ------------------------------------------------------------

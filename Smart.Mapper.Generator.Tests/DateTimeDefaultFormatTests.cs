@@ -109,8 +109,8 @@ public class DateTimeDefaultFormatTests
 
         Assert.DoesNotContain(GeneratorTestHelper.GetDiagnosticsAll(source), static d => (d.Severity == DiagnosticSeverity.Error) || ((d.Severity == DiagnosticSeverity.Warning) && IsGenerated(d)));
         var generated = GeneratorTestHelper.GetGeneratedSource(source);
-        Assert.Contains("__d.At = global::Smart.Mapper.DefaultValueConverter.ConvertToDateTime(src.At, __culture_en_US, \"O\");", generated, StringComparison.Ordinal);
-        Assert.Contains("__d.When = global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.When, __culture_en_US, \"O\");", generated, StringComparison.Ordinal);
+        Assert.Contains("__d.At = global::Smart.Mapper.DefaultValueConverter.ConvertToDateTime(src.At, __Culture_en_US.Value, \"O\");", generated, StringComparison.Ordinal);
+        Assert.Contains("__d.When = global::Smart.Mapper.DefaultValueConverter.ConvertToString(src.When, __Culture_en_US.Value, \"O\");", generated, StringComparison.Ordinal);
     }
 
     [Theory]

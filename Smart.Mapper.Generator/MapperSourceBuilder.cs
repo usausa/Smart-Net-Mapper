@@ -51,8 +51,7 @@ internal static class MapperSourceBuilder
             builder.NewLine();
         }
 
-        // The containing types are declared again, outermost first, and the methods and the fields they use go
-        // into the innermost
+        // The containing types are declared again, outermost first, and the methods go into the innermost
         foreach (var declaration in typeDeclarations)
         {
             builder.Indent().Append("partial ").Append(declaration).NewLine();
@@ -74,22 +73,6 @@ internal static class MapperSourceBuilder
             {
                 usedCultures.Add(method.Culture!);
             }
-        }
-
-        if (usedCultures.Count > 0)
-        {
-            foreach (var culture in usedCultures.OrderBy(static c => c, StringComparer.Ordinal))
-            {
-                var fieldName = GetCultureFieldName(culture);
-                builder.Indent()
-                       .Append("private static readonly global::System.Globalization.CultureInfo ")
-                       .Append(fieldName)
-                       .Append(" = global::System.Globalization.CultureInfo.GetCultureInfo(")
-                       .Append(ConstantExpressionHelper.FormatString(culture))
-                       .Append(");")
-                       .NewLine();
-            }
-            builder.NewLine();
         }
 
         var first = true;
@@ -118,13 +101,29 @@ internal static class MapperSourceBuilder
         {
             builder.EndScope();
         }
+
+        foreach (var culture in usedCultures.OrderBy(static c => c, StringComparer.Ordinal))
+        {
+            builder.NewLine();
+            builder.Indent().Append("file static class ").Append(GetCultureClassName(culture)).NewLine();
+            builder.BeginScope();
+            builder.Indent()
+                   .Append("internal static readonly global::System.Globalization.CultureInfo Value = global::System.Globalization.CultureInfo.GetCultureInfo(")
+                   .Append(ConstantExpressionHelper.FormatString(culture))
+                   .Append(");")
+                   .NewLine();
+            builder.EndScope();
+        }
     }
 
     // A culture name (SMP0401 keeps it to letters and digits separated by hyphens and one underscore) as the
-    // name of its field: a hyphen becomes an underscore and an underscore two, so that different names never
-    // meet in one field (de-DE and de_DE).
+    // name of the class holding it: a hyphen becomes an underscore and an underscore two, so that different names
+    // never meet in one class (de-DE and de_DE).
+    private static string GetCultureClassName(string cultureName) =>
+        "__Culture_" + cultureName.Replace("_", "__").Replace('-', '_');
+
     internal static string GetCultureFieldName(string cultureName) =>
-        "__culture_" + cultureName.Replace("_", "__").Replace('-', '_');
+        GetCultureClassName(cultureName) + ".Value";
 
     // Emits the parameter list with the modifiers and nullable annotations of the defining declaration,
     // which the implementation of a partial method has to repeat: this for extension mappers, and the

@@ -482,8 +482,24 @@ internal static class Diagnostics
     // SMP04xx — conversion / AOT (culture names, TypeConverter fallback, reflection usage, the culture of [Mapper])
     // ==================================================================
 
-    public static DiagnosticDescriptor InvalidCultureName { get; } = new(
+    public static DiagnosticDescriptor MapExpressionReflectionNotAllowed { get; } = new(
         id: "SMP0401",
+        title: "MapExpression uses reflection",
+        messageFormat: "[MapExpression] may use reflection. method=[{0}], target=[{1}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    public static DiagnosticDescriptor CultureOverriddenByParameter { get; } = new(
+        id: "SMP0402",
+        title: "Culture of [Mapper] is not used",
+        messageFormat: "Culture of [Mapper] is not used, the CultureInfo parameter gives the culture of the conversions. method=[{0}], culture=[{1}], parameter=[{2}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    public static DiagnosticDescriptor InvalidCultureName { get; } = new(
+        id: "SMP0403",
         title: "Invalid culture name",
         messageFormat: "Culture is not a culture name. method=[{0}], culture=[{1}]",
         category: "Usage",
@@ -493,7 +509,7 @@ internal static class Diagnostics
 
     // The same diagnostic for the profile of the assembly, reported once for all the mappers
     public static DiagnosticDescriptor InvalidAssemblyCultureName { get; } = new(
-        id: "SMP0401",
+        id: "SMP0403",
         title: "Invalid culture name",
         messageFormat: "Culture of the assembly profile is not a culture name. culture=[{0}]",
         category: "Usage",
@@ -502,7 +518,7 @@ internal static class Diagnostics
         customTags: ErrorTags);
 
     public static DiagnosticDescriptor TypeConverterFallbackNotAllowed { get; } = new(
-        id: "SMP0402",
+        id: "SMP0404",
         title: "TypeConverter fallback is not AOT-safe",
         messageFormat: "Conversion falls back to a non-AOT-safe path. method=[{0}], target=[{1}]",
         category: "Mapping",
@@ -512,29 +528,13 @@ internal static class Diagnostics
 
     // The same diagnostic for a class, a struct or a collection no conversion takes, telling the attribute that maps it
     public static DiagnosticDescriptor UnmappedCompositeConversion { get; } = new(
-        id: "SMP0402",
+        id: "SMP0404",
         title: "TypeConverter fallback is not AOT-safe",
         messageFormat: "Conversion falls back to a non-AOT-safe path; map a nested member with [MapNested], a collection with [MapCollection], and other types with a converter. method=[{0}], target=[{1}]",
         category: "Mapping",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         customTags: ErrorTags);
-
-    public static DiagnosticDescriptor MapExpressionReflectionNotAllowed { get; } = new(
-        id: "SMP0403",
-        title: "MapExpression uses reflection",
-        messageFormat: "[MapExpression] may use reflection. method=[{0}], target=[{1}]",
-        category: "Usage",
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
-
-    public static DiagnosticDescriptor CultureOverriddenByParameter { get; } = new(
-        id: "SMP0404",
-        title: "Culture of [Mapper] is not used",
-        messageFormat: "Culture of [Mapper] is not used, the CultureInfo parameter gives the culture of the conversions. method=[{0}], culture=[{1}], parameter=[{2}]",
-        category: "Usage",
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
 
     // ==================================================================
     // SMP05xx — strict mode

@@ -111,7 +111,7 @@ public class ConverterTypeResolutionTests
     }
 
     // A dotted source path to a parsable type, nested or not, is parsed. Its types used to be compared and
-    // looked up by name, which never matched, so it fell back to the converter (SMP0402).
+    // looked up by name, which never matched, so it fell back to the converter (SMP0404).
     [Theory]
     [InlineData("TopId", "global::Test.TopId.Parse(src.Child!.Text, global::System.Globalization.CultureInfo.InvariantCulture)")]
     [InlineData("Outer.NestedId", "global::Test.Outer.NestedId.Parse(src.Child!.Text, global::System.Globalization.CultureInfo.InvariantCulture)")]

@@ -258,7 +258,7 @@ public class GeneratedCodeErrorDiagnosticTests
     {
         AssertDiagnostic(
             Source(string.Empty, "public static partial Dst Map(Src src);", type + " public class Src { public Value Item { get; set; } = new(); } public class Dst { public string Item { get; set; } = \"\"; }"),
-            "SMP0402");
+            "SMP0404");
     }
 
     [Fact]

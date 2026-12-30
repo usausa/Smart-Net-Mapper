@@ -52,7 +52,7 @@ public class ObsoleteConversionTests
     {
         var (_, problems) = Build(Source(types));
 
-        Assert.Equal("SMP0402", Assert.Single(problems));
+        Assert.Equal("SMP0404", Assert.Single(problems));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class ObsoleteConversionTests
             "public class Point2 { [Obsolete(\"Old\", true)] public string ToString(string? format, IFormatProvider? provider) => \"\"; } public class Src { public Point2 Where { get; set; } = new(); } public class Dst { public string Where { get; set; } = \"\"; }",
             "[Mapper(Culture = \"en-US\")]"));
 
-        Assert.Equal("SMP0402", Assert.Single(problems));
+        Assert.Equal("SMP0404", Assert.Single(problems));
     }
 
     // Another conversion takes over: the generic method of the converter class, or the Parse taking a string

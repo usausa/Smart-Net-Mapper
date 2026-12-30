@@ -4,8 +4,8 @@ using System.Globalization;
 
 using Microsoft.CodeAnalysis;
 
-// Source Generator が正しい診断（SMP0001〜SMP0402）を発行することを検証するテスト。
-// Tests that verify the source generator emits the correct diagnostics (SMP0001-SMP0402).
+// Source Generator が正しい診断（SMP0001〜SMP0404）を発行することを検証するテスト。
+// Tests that verify the source generator emits the correct diagnostics (SMP0001-SMP0404).
 public partial class DiagnosticTests
 {
     // ------------------------------------------------------------
@@ -292,12 +292,12 @@ public partial class DiagnosticTests
     }
 
     // ------------------------------------------------------------
-    // SMP0402 — AllowTypeConverter なしで汎用フォールバック使用
-    // SMP0402 — generic fallback used without AllowTypeConverter
+    // SMP0404 — AllowTypeConverter なしで汎用フォールバック使用
+    // SMP0404 — generic fallback used without AllowTypeConverter
     // ------------------------------------------------------------
 
     [Fact]
-    public void Smp0402TypeConverterFallbackEmitsNoDiagnostic()
+    public void Smp0404TypeConverterFallbackEmitsNoDiagnostic()
     {
         const string source = """
             using Smart.Mapper;
@@ -316,15 +316,15 @@ public partial class DiagnosticTests
 
         // MyValueObject → MyValueObject は同型コピーなので診断なし（スペシャライズド不要）
         // MyValueObject → MyValueObject is a same-type copy, so no diagnostic (no specialized converter needed)
-        // 異なる型でスペシャライズドが存在しない場合に SMP0402 が発火する
-        // SMP0402 fires when the types differ and no specialized converter exists
+        // 異なる型でスペシャライズドが存在しない場合に SMP0404 が発火する
+        // SMP0404 fires when the types differ and no specialized converter exists
         var diagnostics = GeneratorTestHelper.GetDiagnostics(source);
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "SMP0402");
+        Assert.DoesNotContain(diagnostics, d => d.Id == "SMP0404");
     }
 
     [Fact]
-    public void Smp0402UnsupportedConversionEmitsDiagnostic()
+    public void Smp0404UnsupportedConversionEmitsDiagnostic()
     {
         const string source = """
             using Smart.Mapper;
@@ -344,7 +344,7 @@ public partial class DiagnosticTests
 
         var diagnostics = GeneratorTestHelper.GetDiagnostics(source);
 
-        Assert.Contains(diagnostics, d => d.Id == "SMP0402");
+        Assert.Contains(diagnostics, d => d.Id == "SMP0404");
     }
 
     // ------------------------------------------------------------
@@ -1004,12 +1004,12 @@ public partial class DiagnosticTests
     }
 
     // ------------------------------------------------------------
-    // SMP0403 — MapExpression 内のリフレクション使用
-    // SMP0403 — reflection used inside MapExpression
+    // SMP0401 — MapExpression 内のリフレクション使用
+    // SMP0401 — reflection used inside MapExpression
     // ------------------------------------------------------------
 
     [Fact]
-    public void Smp0403MapExpressionWithReflectionEmitsDiagnostic()
+    public void Smp0401MapExpressionWithReflectionEmitsDiagnostic()
     {
         const string source = """
             using Smart.Mapper;
@@ -1028,7 +1028,7 @@ public partial class DiagnosticTests
         var diagnostics = GeneratorTestHelper.GetDiagnostics(source);
 
         Assert.Contains(diagnostics, d =>
-            d.Id == "SMP0403" &&
+            d.Id == "SMP0401" &&
             d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Warning);
     }
 

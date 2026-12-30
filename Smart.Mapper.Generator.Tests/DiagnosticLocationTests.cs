@@ -58,7 +58,7 @@ public class DiagnosticLocationTests
     [InlineData("    [Mapper(AutoMap = false)]\n    [MapConstant(nameof(Dst.Y), \"text\")] /*here*/", "", "SMP0216")]
     [InlineData("    [Mapper]\n    [MapIgnore(\"Item.V\")] /*here*/", "", "SMP0103")]
     [InlineData("    [Mapper(AutoMap = false)]\n    [MapCondition(nameof(Dst.Y), nameof(Can))] /*here*/", "private static bool Can(Src src) => true;", "SMP0109")]
-    [InlineData("    [Mapper(Culture = \"not a culture\")] /*here*/", "", "SMP0401")]
+    [InlineData("    [Mapper(Culture = \"not a culture\")] /*here*/", "", "SMP0403")]
     public void DiagnosticOfAttributeIsReportedAtAttribute(string attributes, string members, string id)
     {
         AssertReportedAtMarker(Source(attributes, members), id);
@@ -79,7 +79,7 @@ public class DiagnosticLocationTests
     [Fact]
     public void ProfileValueIsReportedAtProfile()
     {
-        AssertReportedAtMarker(Source("    [Mapper]", classAttributes: "[MapperProfile(Culture = \"not a culture\")] /*here*/"), "SMP0401");
+        AssertReportedAtMarker(Source("    [Mapper]", classAttributes: "[MapperProfile(Culture = \"not a culture\")] /*here*/"), "SMP0403");
     }
 
     // The converter class the [ValueConverter] of the class names lacks the overload taking the culture
@@ -106,8 +106,8 @@ public class DiagnosticLocationTests
     // The automatic mapping of a property falls back to a conversion that is not AOT-safe, reported at the method,
     // while one a [MapProperty] names is reported at the attribute
     [Theory]
-    [InlineData("    [Mapper] /*here*/", "SMP0402")]
-    [InlineData("    [Mapper(AutoMap = false)]\n    [MapProperty(nameof(Dst.X), nameof(Src.Item))] /*here*/", "SMP0402")]
+    [InlineData("    [Mapper] /*here*/", "SMP0404")]
+    [InlineData("    [Mapper(AutoMap = false)]\n    [MapProperty(nameof(Dst.X), nameof(Src.Item))] /*here*/", "SMP0404")]
     public void FallbackIsReportedAtCause(string attributes, string id)
     {
         var source = $$"""

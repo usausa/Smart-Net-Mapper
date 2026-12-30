@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis;
 // A profile of the assembly gives every setting the method and the profile of the class do not set. A CultureInfo
 // parameter of the mapper gives the culture of its conversions, over the culture of the method and the profiles and
 // under the one of [MapProperty], and one that may be null falls back to the culture the method takes without it. The
-// culture of [Mapper] on such a method is not used, which is reported (SMP0404).
+// culture of [Mapper] on such a method is not used, which is reported (SMP0402).
 public class CultureDefaultTests
 {
     private const string Current = "global::System.Globalization.CultureInfo.CurrentCulture";
@@ -168,7 +168,7 @@ public class CultureDefaultTests
         const string members = "[Mapper(Culture = \"ja-JP\")] /*here*/\n    public static partial Dst Map(Src src, CultureInfo culture);";
         var source = Source(string.Empty, string.Empty, members);
 
-        var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnostics(source), static d => d.Id == "SMP0404");
+        var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnostics(source), static d => d.Id == "SMP0402");
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         var markedLine = Array.FindIndex(source.Split('\n'), static line => line.Contains("/*here*/", StringComparison.Ordinal));
         Assert.Equal(markedLine, diagnostic.Location.GetLineSpan().StartLinePosition.Line);
@@ -194,7 +194,7 @@ public class CultureDefaultTests
     {
         var diagnostics = GeneratorTestHelper.GetDiagnostics(Source("[assembly: MapperProfile(Culture = \"en-US\")]", "[MapperProfile(Culture = \"ja-JP\")]", "[Mapper] public static partial Dst Map(Src src, CultureInfo culture);"));
 
-        Assert.DoesNotContain(diagnostics, static d => d.Id == "SMP0404");
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "SMP0402");
     }
 
     // A value converter of its own is called through the overload taking the culture under Current and with the

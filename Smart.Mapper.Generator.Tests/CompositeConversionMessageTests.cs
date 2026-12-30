@@ -3,7 +3,7 @@ namespace Smart.Mapper.Generator.Tests;
 using System.Globalization;
 
 // A class, a struct or a collection going to one no conversion takes, most likely a nested member or a collection
-// without its [MapNested] / [MapCollection], is reported with SMP0402 as before, with a message telling to map a nested
+// without its [MapNested] / [MapCollection], is reported with SMP0404 as before, with a message telling to map a nested
 // member with [MapNested], a collection with [MapCollection], and other types with a converter. Another value no
 // conversion takes keeps the message it had.
 public class CompositeConversionMessageTests
@@ -41,7 +41,7 @@ public class CompositeConversionMessageTests
     private static string Message(string destination, string source)
     {
         var text = Source(destination).Replace("\"Source\"", "\"" + source + "\"", StringComparison.Ordinal);
-        var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnostics(text), static d => d.Id == "SMP0402");
+        var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnostics(text), static d => d.Id == "SMP0404");
         return diagnostic.GetMessage(CultureInfo.InvariantCulture);
     }
 

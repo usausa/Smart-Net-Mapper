@@ -61,5 +61,5 @@ public class EnumNumberConversionTests
     [InlineData("System.Half")]
     [InlineData("System.Int128")]
     public void NumberWithoutCastIsReported(string number) =>
-        Assert.Contains(GeneratorTestHelper.GetDiagnostics(Source("Color", number)), static d => d.Id == "SMP0402");
+        Assert.Contains(GeneratorTestHelper.GetDiagnostics(Source("Color", number)), static d => d.Id == "SMP0404");
 }

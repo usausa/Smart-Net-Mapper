@@ -271,7 +271,7 @@ partial メソッド（static でもインスタンスでも）をマッパー�
 
 `Strict`・`NameComparison`・`Culture`・`DateTimeFormat`・`NumberFormat` の既定値は[プロファイル](#プロファイル)から取ります。`[Mapper]` で指定した値が優先され（strict のプロファイルの下での `Strict = false` も）、次にクラスのプロファイル、次にアセンブリのプロファイルの値で、設定ごとに独立に決まります。
 
-null を受け付けない `CultureInfo` の引数を持つメソッドの `Culture` は、引数がカルチャを決めるため使われず、警告として診断されます（SMP0404）。null を受け付ける引数（`CultureInfo?`、または null 許容の注釈なしで宣言したもの）は、null の引数ではそのカルチャを使うため、診断されません（[`CultureInfo` の引数](#cultureinfo-の引数)）。
+null を受け付けない `CultureInfo` の引数を持つメソッドの `Culture` は、引数がカルチャを決めるため使われず、警告として診断されます（SMP0402）。null を受け付ける引数（`CultureInfo?`、または null 許容の注釈なしで宣言したもの）は、null の引数ではそのカルチャを使うため、診断されません（[`CultureInfo` の引数](#cultureinfo-の引数)）。
 
 ### `[MapperProfile]`
 
@@ -429,7 +429,7 @@ public static partial void Map(Source source, Destination destination);
 - 式は、マッパーの引数を同じ名前で受け取るローカル関数としてコンパイルされます。そのため式から引数や[カスタムパラメーター](#カスタムパラメーター)を参照でき（例: `"source.Price * source.Quantity"`）、`out var` やパターンで宣言した変数がほかの式と衝突しません。関数はターゲットの型を返すため、式は直接代入したときと同じようにターゲットへ変換されます。
 - static のマッパーでは、関数は static です。インスタンスのマッパーでは static でないため、クラスなら式からマッパーのクラスのインスタンスのメンバー（フィールド・プロパティ・メソッド）も使えます。構造体では、C# が構造体のローカル関数から `this` を使えないため（CS1673）使えません。そのような値は `[MapUsing]` のインスタンスメソッドで計算してください。
 - ターゲットは `[MapConstant]` のターゲットと同じ規則です。マッパーから代入できるプロパティやフィールドで、ドット付きパスも使えます（SMP0102、SMP0301）。戻り値のあるマッパーのコンストラクタが代入するメンバーや、同じ名前のメンバーがない引数を指すターゲットでは、値を引数の型の値としてコンストラクタに渡します。
-- リフレクションの API（`Activator`・`Type.GetType`・`MethodInfo` など）を含む式は、AOT に対応しない可能性があるため警告として診断されます（SMP0403。[NativeAOT / トリミング](#nativeaot--トリミング)）。
+- リフレクションの API（`Activator`・`Type.GetType`・`MethodInfo` など）を含む式は、AOT に対応しない可能性があるため警告として診断されます（SMP0401。[NativeAOT / トリミング](#nativeaot--トリミング)）。
 
 ### `[MapCondition]`
 
@@ -574,7 +574,7 @@ destination.Label = "second";
 
 エラー扱いのコンストラクタは呼ばず、警告扱いのものはほかに方法がないときだけ呼びます（[コンストラクタの選び方](#コンストラクタの選び方)）。ドット付きのターゲットの途中のメンバーは、`new T()` が結び付くコンストラクタを呼べるときに作ります。それがエラー扱いなら、その型は作れないものとして扱い、destination が持つメンバーに書き込みます。警告扱いなら、ほかに作る方法がないため呼びます（警告が出ます）。
 
-生成コードが自動の変換で呼ぶメンバーも、エラー扱いの `[Obsolete]` なら呼びません。対象は、変換演算子（`implicit` / `explicit`）、`[ValueConverter]` / `[CollectionConverter]` のクラスのメソッド、変換で使う `ToString(format, provider)` と `Parse`、コレクションのクラスを作るコンストラクタです。ほかの変換があればそれを使い（専用のメソッドの代わりに変換クラスの汎用のメソッド、span を受け取る `Parse` の代わりに `string` を受け取るもの）、なければ、変換がない（SMP0402）、変換メソッドが一致しない（SMP0110）、生成コードが作れないコレクション（SMP0212）として報告します。警告扱いなら呼びます（警告は出ません）。
+生成コードが自動の変換で呼ぶメンバーも、エラー扱いの `[Obsolete]` なら呼びません。対象は、変換演算子（`implicit` / `explicit`）、`[ValueConverter]` / `[CollectionConverter]` のクラスのメソッド、変換で使う `ToString(format, provider)` と `Parse`、コレクションのクラスを作るコンストラクタです。ほかの変換があればそれを使い（専用のメソッドの代わりに変換クラスの汎用のメソッド、span を受け取る `Parse` の代わりに `string` を受け取るもの）、なければ、変換がない（SMP0404）、変換メソッドが一致しない（SMP0110）、生成コードが作れないコレクション（SMP0212）として報告します。警告扱いなら呼びます（警告は出ません）。
 
 `[Obsolete]` の enum メンバーは、警告扱いでもエラー扱いでも、enum から別の enum（メンバーは従来どおり名前で対応付けます）や文字列への変換、文字列からの変換の switch と、`[MapConstant]` や `NullValue` の enum の定数（同じ値の廃止されていないメンバーがあればその名前で書きます）では、生成コードが警告もエラーも出さないよう、`(Color)2` のように値のキャストで書きます。
 
@@ -1266,7 +1266,7 @@ destination.StringValue = source.NullableValue is not null
 
 スペシャライズドメソッドのない型は、その型の変換演算子、`Parse`（文字列から `IParsable<T>` を実装する型へ。`Parse(text, provider)` として）、`ToString(format, provider)`（文字列へ）で変換します。カルチャは当てはまるカルチャ、なければインバリアントカルチャです（[カルチャと書式](#カルチャと書式)）。`IParsable<T>` の `Parse` は書式を受け取らないため、当てはまる `DateTimeFormat` や `NumberFormat` は使いません（[書式](#書式)）。数値をより狭い数値型へ写すときは C# のキャストと同じくキャストし（`(int)source.LongValue`）、enum はメンバーの switch か、数値との間のキャストで変換します。
 
-どれでも変換できないものは、AOT に対応しない汎用の `Convert<TSource, TDestination>` へのフォールバックになるため、`[ValueConverter]` のクラスが引き受けない限り診断されます（SMP0402。[カスタム型変換器](#カスタム型変換器)）。`[ValueConverter]` のクラスは、スペシャライズドメソッドのない変換を、型の変換演算子・`Parse`・`ToString(format, provider)` ではなく、汎用のメソッドで変換します。ソースとターゲットがクラス・構造体・コレクションのとき（多くは属性なしでマッピングしようとした子のメンバーやコレクション）は、`[MapNested]` や `[MapCollection]` を使うようメッセージで案内します。
+どれでも変換できないものは、AOT に対応しない汎用の `Convert<TSource, TDestination>` へのフォールバックになるため、`[ValueConverter]` のクラスが引き受けない限り診断されます（SMP0404。[カスタム型変換器](#カスタム型変換器)）。`[ValueConverter]` のクラスは、スペシャライズドメソッドのない変換を、型の変換演算子・`Parse`・`ToString(format, provider)` ではなく、汎用のメソッドで変換します。ソースとターゲットがクラス・構造体・コレクションのとき（多くは属性なしでマッピングしようとした子のメンバーやコレクション）は、`[MapNested]` や `[MapCollection]` を使うようメッセージで案内します。
 
 参照型のユーザー定義の変換は null 許容に持ち上げられないため、null になりうる値は値があるときだけ演算子を通します（`implicit operator string(Email email)` のある `Email?` なら `source.Email is not null ? (string)source.Email : null`）。
 
@@ -1316,7 +1316,7 @@ destination.StringValue = source.NullableValue is not null
 
 `DateTimeFormat = "O"`（`"o"` も）では、書式なしのときと同じく、文字列から `DateTime` へ `DateTimeStyles.RoundtripKind` 付きで読み、文字列の示す種類を保ちます（`DateTimeStyles.None` では `Z` がローカル時刻になります）。RFC 1123 の書式 `"R"`（`"r"`）では、`GMT` は書式の中の文字でタイムゾーンとしては読まないため、`DateTime.ParseExact` のとおり、書かれた時刻を種類が未指定のまま返します（`ToString("R")` も時刻を UTC に直さずに書きます）。
 
-`Convert<TSource, TDestination>(value)` は汎用のフォールバックで、スペシャライズドメソッドがなく、変換が必要なとき（同じ型でも、値とその null 許容型の間でもないとき）に、生成コードが null 許容の値を処理した後で呼ばれます。ジェネレーターは `[ValueConverter]` を通して、そのクラスの `{Method}<TSource, TDestination>` としてだけ呼び、指定がなければ、フォールバックが必要な変換を診断します（SMP0402）。`DefaultValueConverter` のものは型で分岐し、JIT が型引数ごとに分岐を解決します。組み込みの数値の間はキャストで、`string` へはインバリアントカルチャで変換し、`string` から数値・`bool`・`DateTime`（ラウンドトリップの種類を保つ）・`Guid` へ解析し、`bool`・`DateTime`（`O`）・`Guid` を文字列に書きます。それ以外は（enum や互換な型のために）値を直接キャストし、ボックス化が起きます。
+`Convert<TSource, TDestination>(value)` は汎用のフォールバックで、スペシャライズドメソッドがなく、変換が必要なとき（同じ型でも、値とその null 許容型の間でもないとき）に、生成コードが null 許容の値を処理した後で呼ばれます。ジェネレーターは `[ValueConverter]` を通して、そのクラスの `{Method}<TSource, TDestination>` としてだけ呼び、指定がなければ、フォールバックが必要な変換を診断します（SMP0404）。`DefaultValueConverter` のものは型で分岐し、JIT が型引数ごとに分岐を解決します。組み込みの数値の間はキャストで、`string` へはインバリアントカルチャで変換し、`string` から数値・`bool`・`DateTime`（ラウンドトリップの種類を保つ）・`Guid` へ解析し、`bool`・`DateTime`（`O`）・`Guid` を文字列に書きます。それ以外は（enum や互換な型のために）値を直接キャストし、ボックス化が起きます。
 
 ### カスタム型変換器
 
@@ -1409,7 +1409,7 @@ internal static partial class AppMappers
 
 ### カルチャ名
 
-`[MapProperty]`・`[Mapper]`・`[MapperProfile]` の `Culture` は、`"ja-JP"` のようにカルチャを名前で指定します。英数字のサブタグをハイフンでつないだもの（`ja-JP`、`zh-Hant-TW` など。言語は 1〜8 文字の英字、ほかのサブタグは 1〜8 文字の英数字）で、アンダースコアの後に並べ替え順を付けられます（`de-DE_phoneb` など）。そうでなければ診断されます（SMP0401）。カルチャ名は、生成コードがカルチャを持つフィールドの名前になります。そのカルチャがあるかどうかはマッパーを動かすシステムによるため、確かめません。
+`[MapProperty]`・`[Mapper]`・`[MapperProfile]` の `Culture` は、`"ja-JP"` のようにカルチャを名前で指定します。英数字のサブタグをハイフンでつないだもの（`ja-JP`、`zh-Hant-TW` など。言語は 1〜8 文字の英字、ほかのサブタグは 1〜8 文字の英数字）で、アンダースコアの後に並べ替え順を付けられます（`de-DE_phoneb` など）。そうでなければ診断されます（SMP0403）。カルチャ名は、生成コードがカルチャを持つフィールドの名前になります。そのカルチャがあるかどうかはマッパーを動かすシステムによるため、確かめません。
 
 空の名前（`Culture = ""`）は診断されません。`CultureInfo.InvariantCulture` の名前が `""` であるとおり、どのレベルでもインバリアントカルチャです。ほかのカルチャ名と同じく、そのレベルの優先順位で当てはまり（[カルチャの優先順位](#カルチャの優先順位)）、`[MapProperty(Culture = "")]` は `CultureInfo` の引数とメソッドのカルチャより、`[Mapper]` やプロファイルの `Culture = ""` は、それより後のプロファイルのカルチャと `DefaultCulture = MapperCulture.Current` より優先されます（現在のカルチャではなく、インバリアントカルチャになります）。その変換は、`Invariant` でカルチャがないときと同じく、変換器のカルチャを受け取らないオーバーロードで、書式が当てはまるときは `CultureInfo.InvariantCulture` で変換します。カルチャが `""` のメソッドの null 許容の `CultureInfo` の引数は、null ならインバリアントカルチャを使います。
 
@@ -1435,7 +1435,7 @@ null 許容の引数（`CultureInfo?`）や、null 許容の注釈なしで宣�
 
 このような引数は、null を受け付けない引数（`CultureInfo` と宣言し、値渡しか `in` で受け取るもの）を持つ変換器・条件・`[MapUsing]` のメソッド・コールバック・`[MapNested]` / `[MapCollection]` のマッパーにも同じように渡ります。その引数には、マッパーの変換が使うカルチャ、つまり引数か、null ならメソッドのカルチャを渡します（`MapChild(source.Child, (culture ?? CultureInfo.InvariantCulture))` など）。そのため、`CultureInfo culture` と宣言した子のマッパーは、外側の変換と同じカルチャで変換し、null 許容の警告も出ません。`CultureInfo?` と宣言した引数には、引数をそのまま渡します。ほかの null になりうるカスタムパラメーター（ほかの型のものや、カルチャを決めるもの以外の `CultureInfo` の引数）はそのまま渡すため、null を受け付けない引数に渡すと、生成コードで null 許容の警告（CS8604）が出ます。
 
-null を受け付けない `CultureInfo` の引数を持つメソッドの `[Mapper]` の `Culture` は、引数がカルチャを決めるため使われず、`[Mapper]` の位置で警告として診断されます（SMP0404）。null を受け付ける引数なら、`Culture` は null の引数が使うカルチャになるため、診断されません。プロファイルの `Culture` は既定値のため、引数が警告なしで代わり、`[MapProperty]` の `Culture` はそのマッピングに引き続き当てはまります。
+null を受け付けない `CultureInfo` の引数を持つメソッドの `[Mapper]` の `Culture` は、引数がカルチャを決めるため使われず、`[Mapper]` の位置で警告として診断されます（SMP0402）。null を受け付ける引数なら、`Culture` は null の引数が使うカルチャになるため、診断されません。プロファイルの `Culture` は既定値のため、引数が警告なしで代わり、`[MapProperty]` の `Culture` はそのマッピングに引き続き当てはまります。
 
 ### カルチャの優先順位
 
@@ -1487,7 +1487,7 @@ internal static partial class InvoiceMappers
 
 プロファイルの設定（`Strict`・`NameComparison`・`DefaultCulture`・`Culture`・`DateTimeFormat`・`NumberFormat`）はすべて既定値です。`[Mapper]` の設定がクラスのプロファイルより、クラスのプロファイルがアセンブリのプロファイルより優先され、設定ごとに独立に決まります。明示的に指定した設定が優先され、strict のプロファイルの下での `Strict = false` も同じです。`DefaultCulture` はプロファイルだけで指定します。`[MapProperty]` の `Culture`・`DateTimeFormat`・`NumberFormat` はそのマッピングについてこれらすべてより優先され、`CultureInfo` の引数は `[Mapper]` とプロファイルのカルチャより優先されます（[カルチャの優先順位](#カルチャの優先順位)）。
 
-カルチャ名でない `Culture`（SMP0401）など、プロファイルが与えた値についての診断は、そのプロファイルの位置で報告します。アセンブリのプロファイルのカルチャ名でない `Culture` は、マッパーごとではなく、アセンブリの属性の位置で 1 回だけ報告し、マッパーはそのカルチャなしで変換します。
+カルチャ名でない `Culture`（SMP0403）など、プロファイルが与えた値についての診断は、そのプロファイルの位置で報告します。アセンブリのプロファイルのカルチャ名でない `Culture` は、マッパーごとではなく、アセンブリの属性の位置で 1 回だけ報告し、マッパーはそのカルチャなしで変換します。
 
 ---
 
@@ -1593,10 +1593,10 @@ public static partial Destination MapThird(Source source);  // 抑えられる
 Smart.Mapper は NativeAOT および IL トリミングに完全対応しています。
 
 - `Smart.Mapper.csproj` に `<IsAotCompatible>true</IsAotCompatible>` を宣言済み
-- すべての型変換はスペシャライズドメソッドで完結 - 実行時のジェネリックリフレクションフォールバックなし。汎用のフォールバックが必要な変換は診断される（SMP0402）
+- すべての型変換はスペシャライズドメソッドで完結 - 実行時のジェネリックリフレクションフォールバックなし。汎用のフォールバックが必要な変換は診断される（SMP0404）
 - 生成コードは `Activator.CreateInstance` を使用しない。オブジェクト生成はジェネレーターがインライン展開（要素を `new()` で生成する `DefaultCollectionConverter` の `Action` オーバーロードも AOT で使用できる）
 
-> **`[MapExpression]` の注意** - 式の中にリフレクション API（`Activator`・`Type.GetType`・`Assembly.Load`・`MethodInfo`・`PropertyInfo`・`FieldInfo`・`RuntimeHelpers.GetUninitializedObject`・`MakeGenericType`・`MakeGenericMethod`）が含まれる場合、属性の位置で SMP0403 が発行されます。AOT 環境では `[MapFrom]` または `[MapUsing]` への置き換えを検討してください。
+> **`[MapExpression]` の注意** - 式の中にリフレクション API（`Activator`・`Type.GetType`・`Assembly.Load`・`MethodInfo`・`PropertyInfo`・`FieldInfo`・`RuntimeHelpers.GetUninitializedObject`・`MakeGenericType`・`MakeGenericMethod`）が含まれる場合、属性の位置で SMP0401 が発行されます。AOT 環境では `[MapFrom]` または `[MapUsing]` への置き換えを検討してください。
 
 ---
 
@@ -1606,7 +1606,7 @@ Smart.Mapper は NativeAOT および IL トリミングに完全対応してい�
 
 ### 診断を報告する位置
 
-原因が属性の診断は、その属性の位置で報告します。互いに食い違う 2 つの属性（SMP0101）では 2 つ目の属性、`[MapperProfile]`（クラスかアセンブリのもの。アセンブリのプロファイルのカルチャ名でない `Culture` はすべてのマッパーについて 1 回）やクラスの `[ValueConverter]` が与えた値が原因なら、その属性の位置です。static のマッパーが呼べないインスタンスメソッドを指す属性（SMP0105）、マッパーの引数が隠すメソッドを指す最初の属性（SMP0104）、`CultureInfo` の引数に代わられる `Culture` を指定した `[Mapper]`（SMP0404）も、その属性の位置で報告します。メソッドそのもの、自動マッピング、destination の構築（SMP0303・SMP0305・SMP0307・SMP0308）、Strict モードの未マップのプロパティ（SMP0501）についての診断はマッパーのメソッドの位置で、Strict モードのほかの警告（SMP0502・SMP0503）はマッピングの属性の位置（自動マッピングならメソッドの位置）で報告します。メソッドの位置で報告する警告はメソッドの最初の属性の位置から始まるため、`#pragma warning disable` は属性より前に置いたときだけ効きます（[警告の抑制](#警告の抑制)）。
+原因が属性の診断は、その属性の位置で報告します。互いに食い違う 2 つの属性（SMP0101）では 2 つ目の属性、`[MapperProfile]`（クラスかアセンブリのもの。アセンブリのプロファイルのカルチャ名でない `Culture` はすべてのマッパーについて 1 回）やクラスの `[ValueConverter]` が与えた値が原因なら、その属性の位置です。static のマッパーが呼べないインスタンスメソッドを指す属性（SMP0105）、マッパーの引数が隠すメソッドを指す最初の属性（SMP0104）、`CultureInfo` の引数に代わられる `Culture` を指定した `[Mapper]`（SMP0402）も、その属性の位置で報告します。メソッドそのもの、自動マッピング、destination の構築（SMP0303・SMP0305・SMP0307・SMP0308）、Strict モードの未マップのプロパティ（SMP0501）についての診断はマッパーのメソッドの位置で、Strict モードのほかの警告（SMP0502・SMP0503）はマッピングの属性の位置（自動マッピングならメソッドの位置）で報告します。メソッドの位置で報告する警告はメソッドの最初の属性の位置から始まるため、`#pragma warning disable` は属性より前に置いたときだけ効きます（[警告の抑制](#警告の抑制)）。
 
 エラーを報告したマッパーには、実装がない代わりに `NotImplementedException` を投げる実装を生成し、エラーに実装がないこと（CS8795）が並ばないようにします。エラーは抑制できず（[警告の抑制](#警告の抑制)）、ビルドはエラーで止まるため、この実装が動くことはありません。`partial` でないメソッドや、`partial` でない型・`file` の型の中のメソッド（SMP0001）は、生成コードが実装できないため生成しません。アクセシビリティ修飾子なしで宣言したメソッドには、宣言と同じく修飾子なしで生成します。
 
@@ -1658,10 +1658,10 @@ Smart.Mapper は NativeAOT および IL トリミングに完全対応してい�
 | SMP0306 | コンストラクタ / 初期化子経由で代入されるターゲットに `[MapCondition]` / `NullBehavior.Skip` を指定 | エラー |
 | SMP0307 | コンストラクタの引数が `required` メンバーを代入していて、オブジェクト初期化子で設定し直すことになる（コンストラクタに `[SetsRequiredMembers]` があれば対象外） | エラー |
 | SMP0308 | 戻り値のあるマッパーが作る destination の `required` メンバー（プロパティまたはフィールド。アクセシビリティを問わず、継承したものを含む）がマップされていない（コンストラクタに `[SetsRequiredMembers]` があれば対象外） | エラー |
-| SMP0401 | `Culture` がカルチャ名ではない（`""` はインバリアントカルチャ） | エラー |
-| SMP0402 | AOT 非対応: 汎用 `Convert<TSource, TDestination>` フォールバックに到達する可能性がある（クラス・構造体・コレクションでは、`[MapNested]` / `[MapCollection]` を使うようメッセージで案内する） | エラー |
-| SMP0403 | AOT 警告: `MapExpression` にリフレクションパターンが含まれる可能性がある | 警告 |
-| SMP0404 | メソッドの null を受け付けない `CultureInfo` の引数がカルチャを決めるため、`[Mapper]` の `Culture` が使われない | 警告 |
+| SMP0403 | `Culture` がカルチャ名ではない（`""` はインバリアントカルチャ） | エラー |
+| SMP0404 | AOT 非対応: 汎用 `Convert<TSource, TDestination>` フォールバックに到達する可能性がある（クラス・構造体・コレクションでは、`[MapNested]` / `[MapCollection]` を使うようメッセージで案内する） | エラー |
+| SMP0401 | AOT 警告: `MapExpression` にリフレクションパターンが含まれる可能性がある | 警告 |
+| SMP0402 | メソッドの null を受け付けない `CultureInfo` の引数がカルチャを決めるため、`[Mapper]` の `Culture` が使われない | 警告 |
 | SMP0501 | Strict モード: マッパーから代入できる目的プロパティや、マッパーが呼べるコンストラクタでしか設定できない目的プロパティがマップされていない（マッパーのメソッドの位置で報告） | 警告 |
 | SMP0502 | Strict モード: `NullValue`・`NullBehavior.Skip`・`[MapCondition]` なしで、null になりうる値を null を受け付けないターゲットに入れ、ターゲットが `null` か `default` を受け取る（属性の位置、自動マッピングならマッパーのメソッドの位置で報告）。null 許容で宣言した source から null を受け付けない型を返すマッパーも警告する（マッパーのメソッドの位置で、ターゲット `(return)` として報告） | 警告 |
 | SMP0503 | Strict モード: 名前で対応させて写すターゲットの enum に、ソースの enum のメンバーと同じ名前のメンバーがない（属性の位置、自動マッピングならマッパーのメソッドの位置で報告） | 警告 |

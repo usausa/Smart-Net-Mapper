@@ -116,7 +116,7 @@ internal static class MapperSourceBuilder
         }
     }
 
-    // A culture name (SMP0401 keeps it to letters and digits separated by hyphens and one underscore) as the
+    // A culture name (SMP0403 keeps it to letters and digits separated by hyphens and one underscore) as the
     // name of the class holding it: a hyphen becomes an underscore and an underscore two, so that different names
     // never meet in one class (de-DE and de_DE).
     private static string GetCultureClassName(string cultureName) =>

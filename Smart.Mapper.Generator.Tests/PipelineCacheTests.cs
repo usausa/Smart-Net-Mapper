@@ -38,7 +38,7 @@ public sealed class PipelineCacheTests
         internal sealed class Unrelated;
         """;
 
-    // Warnings located at the method (SMP0501) and at the attribute (SMP0403)
+    // Warnings located at the method (SMP0501) and at the attribute (SMP0401)
     private const string WarningSource =
         """
         using Smart.Mapper;
@@ -107,7 +107,7 @@ public sealed class PipelineCacheTests
         Assert.Equal(result.FirstGeneratedText, result.SecondGeneratedText);
         Assert.NotEmpty(result.OutputReasons);
         Assert.DoesNotContain(result.OutputReasons, static x => x.IsChanged());
-        Assert.Equal(2, result.SecondResult.Diagnostics.Count(static d => d.Id is "SMP0501" or "SMP0403"));
+        Assert.Equal(2, result.SecondResult.Diagnostics.Count(static d => d.Id is "SMP0501" or "SMP0401"));
     }
 
     [Fact]

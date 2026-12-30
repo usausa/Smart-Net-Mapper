@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis;
 
 // A dotted source or target path converts an enum at its end as a member the path does not go through does: to and
 // from another enum by member name, to and from text, and to and from a number. It used to be reported as having no
-// conversion (SMP0402), or to go to text through Enum.ToString(format, provider), which is obsolete (CS0618). Strict mode
+// conversion (SMP0404), or to go to text through Enum.ToString(format, provider), which is obsolete (CS0618). Strict mode
 // reports the members of the source enum without a member of the same name (SMP0503), and the culture and the formats of
 // the method apply to a path as they do to a member.
 public class DottedPathConversionTests

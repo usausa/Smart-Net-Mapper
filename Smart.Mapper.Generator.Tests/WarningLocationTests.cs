@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 // The warnings are reported where they arise, as the errors are: SMP0501 at the mapper method, the location of
-// SMP0308, and SMP0403 at the [MapExpression] attribute. They used to be reported without a location, so the error
+// SMP0308, and SMP0401 at the [MapExpression] attribute. They used to be reported without a location, so the error
 // list could not go to them and a #pragma warning disable around the method did not suppress them.
 public class WarningLocationTests
 {
@@ -73,7 +73,7 @@ public class WarningLocationTests
     {
         var result = GeneratorTestHelper.Run(ExpressionSource);
 
-        var diagnostic = Assert.Single(result.GeneratorDiagnostics, static d => d.Id == "SMP0403");
+        var diagnostic = Assert.Single(result.GeneratorDiagnostics, static d => d.Id == "SMP0401");
         Assert.True(diagnostic.Location.IsInSource);
         Assert.Equal(LineOf(ExpressionSource, "[MapExpression("), diagnostic.Location.GetLineSpan().StartLinePosition.Line);
         Assert.StartsWith("MapExpression(", diagnostic.Location.SourceTree.GetText(TestContext.Current.CancellationToken).ToString(diagnostic.Location.SourceSpan), StringComparison.Ordinal);

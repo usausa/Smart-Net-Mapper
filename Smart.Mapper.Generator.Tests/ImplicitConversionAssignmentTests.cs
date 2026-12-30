@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis;
 // [MapFrom] do (decimal to decimal?, int to long), where it used to have to return the target type itself (SMP0111);
 // one only an explicit conversion takes is still reported. The automatic mapping and [MapProperty] assign a value the
 // target takes by an implicit reference conversion as it is, through variance as well (IReadOnlyList<Circle> to
-// IReadOnlyList<Shape>, Circle[] to Shape[]), where it used to be reported as having no conversion (SMP0402) or to go
+// IReadOnlyList<Shape>, Circle[] to Shape[]), where it used to be reported as having no conversion (SMP0404) or to go
 // through the generic conversion of a [ValueConverter] class.
 public class ImplicitConversionAssignmentTests
 {

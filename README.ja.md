@@ -400,7 +400,7 @@ dotnet publish Smart.Mapper.AotTests/Smart.Mapper.AotTests.csproj -c Release -r 
 .\Smart.Mapper.AotTests\bin\Release\net11.0\win-x64\publish\Smart.Mapper.AotTests.exe
 ```
 
-.NET 10 SDK では Microsoft Testing Platform と VSTest の非互換により `dotnet test` を使えません。`dotnet run --project` か、Visual Studio のテストエクスプローラーを使ってください。AOT スモークテストはシナリオごとに `[OK]` を出力し、最後に `All AOT smoke tests passed.` を出力します。失敗した場合は標準エラーに `FAIL: <message>` を出力し、非ゼロの終了コードで終了します。`IL2xxx` / `IL3xxx` の警告があると、発行は失敗します。
+AOT スモークテストはシナリオごとに `[OK]` を出力し、最後に `All AOT smoke tests passed.` を出力します。失敗した場合は標準エラーに `FAIL: <message>` を出力し、非ゼロの終了コードで終了します。`IL2xxx` / `IL3xxx` の警告があると、発行は失敗します。
 
 ---
 

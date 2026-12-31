@@ -392,7 +392,7 @@ dotnet publish Smart.Mapper.AotTests/Smart.Mapper.AotTests.csproj -c Release -r 
 .\Smart.Mapper.AotTests\bin\Release\net11.0\win-x64\publish\Smart.Mapper.AotTests.exe
 ```
 
-`dotnet test` is not supported on .NET 10 SDK due to a Microsoft Testing Platform / VSTest incompatibility; use `dotnet run --project`, or Visual Studio Test Explorer. The AOT smoke test prints `[OK]` for each scenario and ends with `All AOT smoke tests passed.`; a failure prints `FAIL: <message>` to standard error and exits with a non-zero code. The publish fails on an `IL2xxx` / `IL3xxx` warning.
+The AOT smoke test prints `[OK]` for each scenario and ends with `All AOT smoke tests passed.`; a failure prints `FAIL: <message>` to standard error and exits with a non-zero code. The publish fails on an `IL2xxx` / `IL3xxx` warning.
 
 ---
 
